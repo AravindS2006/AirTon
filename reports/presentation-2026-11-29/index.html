@@ -1,0 +1,1564 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AirTon Research Presentation</title>
+<meta name="description" content="AirTon: non-contact eye-pressure measurement for home monitoring under a doctor's care. Research presentation of repository evidence, 29 November 2026.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Geist+Mono:wght@400..600&display=swap">
+<style>
+/* Layout: one 1920x1080 stage scaled to the window. Each scene is a canvas plus a few lines of type.
+   The only chrome is a page counter, an evidence chip and a hairline of progress. Light, single theme by choice. */
+:root{
+  --paper:#ffffff;      /* ground */
+  --ink:#14161c;        /* type and strokes */
+  --dim:#666d7c;        /* secondary type, blue-biased grey */
+  --faint:#c5cad4;      /* grid, unlit marks */
+  --hair:#eceef2;       /* hairlines, wells */
+  --sel:#2b5cff;        /* selection blue: the one accent */
+  --hot:#e5484d;        /* artifacts, rejections, faults */
+  --panel:rgba(16,18,24,.94);
+  --sans:"Geist",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"Geist Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{overflow:hidden;background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;touch-action:manipulation}
+body.idle{cursor:none}
+#frame{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:var(--paper)}
+.scene{position:absolute;inset:0;background:var(--paper);will-change:clip-path,opacity,filter}
+.scene canvas{position:absolute;left:0;top:0;width:1920px;height:1080px;display:block}
+.dom{position:absolute;inset:0;pointer-events:none}
+.dom .ctl,.dom .ctl *{pointer-events:auto}
+#ov{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none;z-index:33}
+#grain{position:absolute;inset:0;pointer-events:none;z-index:34;opacity:.07;mix-blend-mode:multiply;background-size:256px 256px}
+.hud{position:absolute;z-index:32;font:500 18px/1 var(--mono);color:var(--dim);letter-spacing:.02em;pointer-events:none;transition:opacity .5s}
+#page{right:64px;bottom:44px;font-variant-numeric:tabular-nums}
+#ev{left:64px;bottom:44px;display:flex;align-items:center;gap:12px;text-transform:uppercase;font-size:15px;letter-spacing:.08em}
+#ev i{width:10px;height:10px;border-radius:50%;background:var(--sel);display:block}
+#ev i.o{background:transparent;border:1.5px solid var(--ink)}
+#ev i.k{background:var(--ink)}
+#ev i.r{background:#7a5af8}
+#ev span{color:var(--ink)}
+#bar{position:absolute;left:0;bottom:0;height:3px;background:var(--sel);z-index:32;transition:width .8s cubic-bezier(.2,.8,.1,1)}
+.quiet .hud{opacity:0}
+
+/* type */
+.eb{position:absolute;font:500 19px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.hl{position:absolute;margin:0;font:640 78px/1.02 var(--sans);letter-spacing:-.04em;color:var(--ink);text-wrap:balance}
+.sub{position:absolute;margin:0;font:400 30px/1.42 var(--sans);letter-spacing:-.01em;color:var(--dim);text-wrap:pretty}
+.sub b{color:var(--ink);font-weight:560}
+.small{position:absolute;margin:0;font:400 21px/1.5 var(--sans);color:var(--dim)}
+.mono{font-family:var(--mono)}
+.blue{color:var(--sel)}.hotc{color:var(--hot)}.inkc{color:var(--ink)}
+/* reveal: each line slides up out of a mask */
+.m{display:block;overflow:hidden;padding-bottom:.12em;margin-bottom:-.12em}
+.m>span{display:inline-block;transform:translateY(108%);transition:transform 1s cubic-bezier(.16,.84,.12,1) var(--d,0s)}
+.on .m>span,.m.on>span{transform:none}
+.fd{opacity:0;transform:translateY(14px);transition:opacity .8s ease var(--d,0s),transform .9s cubic-bezier(.16,.84,.12,1) var(--d,0s)}
+.fd.on,.on .fd{opacity:1;transform:none}
+.xo{transition:opacity .6s ease}
+.xo.off{opacity:0}
+
+/* scene-specific DOM */
+.chips{position:absolute;display:flex;flex-wrap:wrap;gap:14px}
+.chip{font:500 22px/1 var(--sans);padding:14px 20px;border:1.5px solid var(--ink);border-radius:999px;color:var(--ink);background:var(--paper)}
+.chip s{text-decoration:none;color:var(--hot);margin-right:8px}
+.ctlbox{position:absolute;left:120px;top:330px;width:500px;display:grid;gap:30px}
+.ctlbox label{display:grid;grid-template-columns:1fr auto;gap:10px 12px;font:500 20px/1 var(--sans);color:var(--ink)}
+.ctlbox label output{font:500 20px/1 var(--mono);color:var(--sel);font-variant-numeric:tabular-nums}
+.ctlbox input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--sel);height:28px;cursor:pointer}
+.ctlbox .row{display:flex;gap:14px;align-items:center}
+.tog{font:500 20px/1 var(--sans);padding:14px 20px;border-radius:999px;border:1.5px solid var(--faint);background:var(--paper);color:var(--ink);cursor:pointer}
+.tog[aria-pressed=true]{border-color:var(--hot);color:var(--hot)}
+.fire{font:600 24px/1 var(--sans);padding:20px 34px;border-radius:999px;border:0;background:var(--ink);color:#fff;cursor:pointer;letter-spacing:-.01em}
+.fire:hover{background:var(--sel)}
+.ctlbox button:focus-visible,.ctlbox input:focus-visible{outline:3px solid var(--sel);outline-offset:4px}
+.verdict{position:absolute;left:760px;top:872px;width:1040px;display:flex;align-items:baseline;gap:28px;font:600 44px/1 var(--sans);letter-spacing:-.03em}
+.verdict .st{min-width:270px}
+.verdict .st.ok{color:var(--sel)}.verdict .st.no{color:var(--hot)}
+.verdict .vals{font:500 22px/1.4 var(--mono);color:var(--ink);letter-spacing:0}
+.verdict .vals em{font-style:normal;color:var(--dim);font-size:17px}
+.tbl{position:absolute;left:120px;top:330px;width:880px;border-collapse:collapse;font:400 24px/1.2 var(--sans)}
+.tbl th{font:500 17px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);text-align:right;padding:0 0 18px 24px;font-weight:500;vertical-align:bottom}
+.tbl th:first-child{text-align:left;padding-left:0}
+.tbl td{padding:20px 0 20px 24px;border-top:1px solid var(--hair);text-align:right;font:500 40px/1 var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.tbl td:first-child{text-align:left;padding-left:0;font:400 24px/1.2 var(--sans);letter-spacing:0;color:var(--ink)}
+.tbl td small{display:block;font:400 17px/1.3 var(--mono);color:var(--dim);letter-spacing:0;margin-top:6px}
+.tbl tr{opacity:0;transform:translateY(12px);transition:opacity .7s ease var(--d,0s),transform .8s cubic-bezier(.16,.84,.12,1) var(--d,0s)}
+.on .tbl tr,.tbl.on tr{opacity:1;transform:none}
+.cards{position:absolute;display:grid;gap:22px}
+.card{border-top:2px solid var(--ink);padding-top:20px}
+.card h4{margin:0 0 10px;font:600 26px/1.2 var(--sans);letter-spacing:-.02em}
+.card p{margin:0;font:400 20px/1.45 var(--sans);color:var(--dim)}
+.card code{font:500 16px/1 var(--mono);color:var(--sel);display:block;margin-top:14px;letter-spacing:.04em}
+.lamps{position:absolute;left:120px;top:660px;width:1680px;display:grid;grid-template-columns:repeat(6,1fr);gap:24px}
+.lamps div{text-align:center}
+.lamps h4{margin:0 0 10px;font:500 20px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.lamps p{margin:0 auto;max-width:240px;font:400 19px/1.45 var(--sans);color:var(--dim)}
+.stages{position:absolute;left:100px;top:470px;width:1720px;display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+.stages div{text-align:center;font:400 19px/1.35 var(--sans);color:var(--dim);padding:0 6px}
+.stages div b{display:block;font:500 16px/1 var(--mono);letter-spacing:.1em;color:var(--ink);margin-bottom:10px}
+.stages div.nx{color:var(--ink)}.stages div.nx b{color:var(--sel)}
+
+/* overlays */
+#ui{position:fixed;inset:0;pointer-events:none;z-index:50}
+#ui>*{pointer-events:auto}
+.notes{position:absolute;left:0;right:0;bottom:0;padding:20px max(28px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(28px,env(safe-area-inset-left,0px));background:var(--panel);color:#f2f4f8;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 32px}
+.notes p{margin:0;max-width:78ch;font:400 19px/1.5 var(--sans)}
+.notes .meta{color:#a4abb8;font:500 14px/1.6 var(--mono);text-align:right;white-space:nowrap}
+.over{position:absolute;inset:0;background:rgba(250,251,252,.97);overflow:auto;padding:48px max(40px,env(safe-area-inset-right,0px)) 48px max(40px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:18px;align-content:start}
+.over button{all:unset;cursor:pointer;display:grid;gap:10px;padding:18px 20px 20px;border:1.5px solid var(--hair);border-radius:4px;background:var(--paper);min-height:120px;align-content:start}
+.over button:hover,.over button:focus-visible{border-color:var(--sel)}
+.over button[aria-current=true]{border-color:var(--sel);box-shadow:inset 0 0 0 1px var(--sel)}
+.over b{font:500 14px/1 var(--mono);color:var(--sel);letter-spacing:.08em}
+.over span{font:600 21px/1.25 var(--sans);letter-spacing:-.02em;color:var(--ink)}
+.over small{font:500 12px/1.3 var(--mono);color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
+.help{position:absolute;right:max(24px,env(safe-area-inset-right,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px));background:var(--panel);color:#f2f4f8;padding:20px 24px;display:grid;grid-template-columns:auto auto;gap:6px 22px;font:400 15px/1.4 var(--sans);max-width:calc(100vw - 48px)}
+.help b{font:500 14px/1.4 var(--mono)}.help span{color:#a4abb8}
+.toast{position:absolute;left:50%;bottom:calc(36px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--panel);color:#f2f4f8;padding:10px 18px;font:400 14px/1.4 var(--sans);transition:opacity .6s;white-space:nowrap;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.m>span,.fd,.tbl tr{transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="frame" aria-live="polite">
+  <canvas id="ov" aria-hidden="true"></canvas>
+  <div id="grain" aria-hidden="true"></div>
+  <div class="hud" id="ev"></div>
+  <div class="hud" id="page"></div>
+  <div id="bar"></div>
+</div>
+<div id="ui"></div>
+<noscript><p style="padding:24px;font:18px system-ui">This presentation needs JavaScript.</p></noscript>
+
+<script>
+/* =====================================================================================
+   AirTon research presentation, 29 November 2026.
+   Engine: scenes made of beats; each beat has a duration and a hold. Named transitions.
+   Every number drawn comes from the repository's records (see README.md in this folder).
+   ===================================================================================== */
+'use strict';
+const W = 1920, H = 1080;
+const SANS = '"Geist", system-ui, -apple-system, "Segoe UI", sans-serif';
+const MONO = '"Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace';
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = { paper: css('--paper'), ink: css('--ink'), dim: css('--dim'), faint: css('--faint'), hair: css('--hair'), sel: css('--sel'), hot: css('--hot') };
+const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const E = {
+  lin: t => t,
+  io3: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
+  io2: t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2,
+  out3: t => 1 - Math.pow(1 - t, 3),
+  out5: t => 1 - Math.pow(1 - t, 5),
+  in3: t => t * t * t,
+  outBack: (t, s = 1.9) => 1 + (s + 1) * Math.pow(t - 1, 3) + s * Math.pow(t - 1, 2),
+};
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+function rng(seed) {
+  let a = seed >>> 0, spare = null;
+  const u = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  u.g = () => {
+    if (spare !== null) { const s = spare; spare = null; return s; }
+    let x, y, r; do { x = u() * 2 - 1; y = u() * 2 - 1; r = x * x + y * y; } while (!r || r >= 1);
+    const m = Math.sqrt(-2 * Math.log(r) / r); spare = y * m; return x * m;
+  };
+  return u;
+}
+function shuffle(arr, R) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+
+/* ------------------------------------------------------------------ canvas helpers */
+function T(g, s, x, y, o = {}) {
+  const { size = 18, w = 500, font = 'mono', color = C.dim, align = 'left', base = 'alphabetic', alpha = 1, ls = 0 } = o;
+  if (alpha <= 0.002) return;
+  g.save(); g.globalAlpha *= alpha;
+  g.font = `${w} ${size}px ${font === 'mono' ? MONO : SANS}`;
+  g.fillStyle = color; g.textAlign = align; g.textBaseline = base;
+  if (ls && 'letterSpacing' in g) g.letterSpacing = ls + 'px';
+  g.fillText(s, x, y); g.restore();
+}
+function rr(g, x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else { g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); } }
+/* Selection box: the one piece of tool chrome, used to point at the thing that matters. */
+function sel(g, x, y, w, h, a, label, color = C.sel, below = false) {
+  if (a <= 0.001) return;
+  const e = E.outBack(clamp(a * 1.2), 2.2), al = clamp(a * 3);
+  g.save(); g.globalAlpha *= al;
+  const cx = x + w / 2, cy = y + h / 2;
+  g.translate(cx, cy); g.scale(lerp(.9, 1, e), lerp(.9, 1, e)); g.translate(-cx, -cy);
+  g.strokeStyle = color; g.lineWidth = 1.6; g.strokeRect(x, y, w, h);
+  for (const [kx, ky] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) {
+    g.fillStyle = '#fff'; g.fillRect(kx - 5.5, ky - 5.5, 11, 11); g.strokeRect(kx - 5.5, ky - 5.5, 11, 11);
+  }
+  if (label) {
+    g.font = `500 16px ${MONO}`;
+    const tw = g.measureText(label).width;
+    const ly = below || y - 36 < 8 ? y + h + 12 : y - 36;
+    g.fillStyle = color; rr(g, x - .8, ly, tw + 22, 26, 3); g.fill();
+    g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(label, x + 10, ly + 13.5);
+  }
+  g.restore();
+}
+/* Polyline drawn on to a fraction of its length. */
+function seg(g, pts, f = 1) {
+  if (f <= 0 || pts.length < 2) return;
+  let L = 0; const d = [0];
+  for (let i = 1; i < pts.length; i++) { L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); d.push(L); }
+  const stop = L * clamp(f);
+  g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) {
+    if (d[i] <= stop) g.lineTo(pts[i][0], pts[i][1]);
+    else { const u = (stop - d[i - 1]) / (d[i] - d[i - 1] || 1); g.lineTo(lerp(pts[i - 1][0], pts[i][0], u), lerp(pts[i - 1][1], pts[i][1], u)); break; }
+  }
+  g.stroke();
+}
+function arrowHead(g, x, y, ang, s = 12) {
+  g.beginPath(); g.moveTo(x, y);
+  g.lineTo(x - s * Math.cos(ang - .42), y - s * Math.sin(ang - .42));
+  g.lineTo(x - s * Math.cos(ang + .42), y - s * Math.sin(ang + .42));
+  g.closePath(); g.fill();
+}
+function glowDot(g, x, y, r, color, a = 1) {
+  g.save(); g.globalAlpha *= a;
+  const gr = g.createRadialGradient(x, y, 0, x, y, r * 4);
+  gr.addColorStop(0, color); gr.addColorStop(.25, color + '55'); gr.addColorStop(1, color + '00');
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r * 4, 0, 7); g.fill();
+  g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore();
+}
+
+/* ------------------------------------------------------------------ the applanation simulator
+   Ported from src/airton/ml/acquisition.py (airton-synthetic-applanation-1). Assumed physics:
+   Gaussian air pulse, alignment efficiency, first-order viscous corneal lag, flat at IOP + Rc. */
+const N = 320, DT = 0.1; // 10 kHz, 32 ms window
+function simulate(o, seed = 7) {
+  const R = rng(seed), g = R.g;
+  const amp = 72 * (1 + 0.015 * g()), sig = 4.5, t0 = 16;
+  const lat = o.lat || 0, ax = o.ax || 0;
+  const eff = clamp(1 - 0.032 * lat * lat - 0.025 * Math.abs(ax), 0.45, 1);
+  const tau = o.tau ?? 0.55, a = 1 - Math.exp(-DT / tau);
+  const Rc = 0.04 * ((o.cct ?? 545) - 545) + 1.2 * (o.zs || 0);
+  const Tth = o.iop + Rc;
+  const w = 3.5 * (1 + 0.35 * lat);
+  const alignAmp = Math.exp(-((lat / 2) ** 2)) * Math.exp(-((ax / 3) ** 2));
+  const gain = 0.70 * (o.gain ?? 1) * (1 + 0.04 * g());
+  const phase = R() * 2 * Math.PI, ambient = 0.02 + 0.06 * R(), flick = o.flicker ?? 0.004;
+  const bStart = 6 + 12 * R(), lid = 0.55 + 0.35 * R();
+  const noise = o.noise ?? 1;
+  const t = [], pulse = [], pressure = [], y = [], optical = [], ref = [];
+  let yy = 0;
+  for (let i = 0; i < N; i++) {
+    const ti = i * DT;
+    const p = amp * Math.exp(-0.5 * ((ti - t0) / sig) ** 2);
+    const x = eff * p;
+    yy = i === 0 ? x : a * x + (1 - a) * yy;
+    let refl = alignAmp * Math.exp(-(((yy - Tth) / w) ** 2)) + 0.03;
+    if (o.blink) { const occ = 1 / (1 + Math.exp(-(ti - bStart) / 0.6)); refl = refl * (1 - occ) + lid * occ; }
+    let ov = gain * refl + ambient + flick * Math.sin(2 * Math.PI * 0.1 * ti + phase) + 0.010 * g() * noise;
+    ov = Math.round(clamp(ov, 0, 1) * 4095) / 4095;
+    const pv = Math.round((p + 0.22 * g() * noise) / 0.05) * 0.05;
+    t.push(ti); pulse.push(p); pressure.push(pv); y.push(yy); optical.push(ov); ref.push(refl);
+  }
+  return { t, pulse, pressure, y, optical, ref, T: Tth, Rc, eff, amp, gain, alignAmp };
+}
+/* Feature extraction and deterministic rules: simplified port of src/airton/ml/features.py and
+   src/airton/ml/quality.py, with the synthetic development limits from ml/configs/iop-estimator.json. */
+const DES = (() => {
+  const rows = [], tm = (N - 1) * DT / 2000;
+  for (let i = 0; i < N; i++) { const ts = i * DT / 1000; rows.push([1, ts - tm, Math.sin(2 * Math.PI * 100 * ts), Math.cos(2 * Math.PI * 100 * ts), Math.sin(2 * Math.PI * 200 * ts), Math.cos(2 * Math.PI * 200 * ts)]); }
+  return rows;
+})();
+function solve(M, b) {
+  const n = b.length, A = M.map((r, i) => [...r, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]];
+    const d = A[c][c] || 1e-12;
+    for (let r = 0; r < n; r++) if (r !== c) { const f = A[r][c] / d; for (let k = c; k <= n; k++) A[r][k] -= f * A[c][k]; }
+  }
+  return A.map((r, i) => r[n] / (r[i] || 1e-12));
+}
+const median = arr => { const s = [...arr].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+function conditionOptical(x) {
+  let w = new Array(N).fill(1), coef = [0, 0, 0, 0, 0, 0];
+  for (let it = 0; it < 3; it++) {
+    const M = Array.from({ length: 6 }, () => new Array(6).fill(0)), b = new Array(6).fill(0);
+    for (let i = 0; i < N; i++) { const r = DES[i]; for (let j = 0; j < 6; j++) { b[j] += w[i] * r[j] * x[i]; for (let k = 0; k < 6; k++) M[j][k] += w[i] * r[j] * r[k]; } }
+    coef = solve(M, b);
+    const res = x.map((v, i) => v - DES[i].reduce((s, d, j) => s + d * coef[j], 0));
+    const med = median(res), mad = median(res.map(r => Math.abs(r - med))) + 1e-9;
+    w = res.map(r => (Math.abs(r) < 3 * 1.4826 * mad ? 1 : 0) + 1e-3);
+  }
+  let c = x.map((v, i) => v - DES[i].reduce((s, d, j) => s + d * coef[j], 0));
+  for (let pass = 0; pass < 2; pass++) c = c.map((v, i) => 0.25 * (c[i - 1] ?? v) + 0.5 * v + 0.25 * (c[i + 1] ?? v));
+  return c;
+}
+function parabolic(y, i) { if (i > 0 && i < y.length - 1) { const d = y[i - 1] - 2 * y[i] + y[i + 1]; if (d !== 0) return clamp(0.5 * (y[i - 1] - y[i + 1]) / d, -0.5, 0.5); } return 0; }
+function interp(arr, idxF) { const i = Math.floor(idxF), f = idxF - i; return arr[i] + ((arr[i + 1] ?? arr[i]) - arr[i]) * f; }
+function extract(sim, meta) {
+  const p = sim.pressure, o = sim.optical;
+  const ps = p.map((v, i) => { let s = 0, n = 0; for (let k = -2; k <= 2; k++) { const q = p[i + k]; if (q !== undefined) { s += q; n++; } } return s / n; });
+  let iPeak = 0; ps.forEach((v, i) => { if (v > ps[iPeak]) iPeak = i; });
+  const stimulus = ps[iPeak] > 5;
+  const cleaned = conditionOptical(o);
+  const diffs = []; for (let i = 1; i < N; i++) diffs.push(Math.abs(cleaned[i] - cleaned[i - 1]));
+  const noiseMad = 1.4826 * median(diffs) / Math.SQRT2 + 1e-6;
+  const saturation = o.filter(v => v >= 0.999).length / N;
+  const p5 = [...o].sort((a, b) => a - b)[Math.floor(0.05 * N)];
+  let broadN = 0;
+  for (let i = 0; i < N; i++) { let s = 0; for (let k = -25; k < 25; k++) { const q = o[i + k]; if (q !== undefined) s += q - p5; } if (s / 50 > 0.25) broadN++; }
+  const broad = broadN / N, base = median(cleaned);
+  const f = { stimulus, saturation, broad, noiseMad, events: false, snr: NaN, p1: NaN, p2: NaN, t1: NaN, t2: NaN, lat: meta.lat, ax: meta.ax || 0 };
+  if (!stimulus) return f;
+  let i1 = 0, i2 = iPeak + 1;
+  for (let i = 0; i < iPeak; i++) if (cleaned[i] > cleaned[i1]) i1 = i;
+  for (let i = iPeak + 1; i < N; i++) if (cleaned[i] > cleaned[i2]) i2 = i;
+  const pr1 = cleaned[i1] - base, pr2 = cleaned[i2] - base, minProm = Math.max(6 * noiseMad, 0.02);
+  if (!(pr1 >= minProm && pr2 >= minProm)) return f;
+  const ti1 = i1 + parabolic(cleaned, i1), ti2 = i2 + parabolic(cleaned, i2);
+  Object.assign(f, { events: true, snr: Math.min(pr1, pr2) / noiseMad, t1: ti1 * DT, t2: ti2 * DT, p1: interp(ps, ti1), p2: interp(ps, ti2) });
+  return f;
+}
+const LIMITS = { max_lateral_mm: 1, max_axial_mm: 1.5, max_broad_fraction: 0.3, max_saturation_fraction: 0.004, min_snr: 20 };
+function rules(f) {
+  const r = new Set();
+  if (!f.events) r.add('signal missing');
+  if (Math.abs(f.lat) > LIMITS.max_lateral_mm || Math.abs(f.ax) > LIMITS.max_axial_mm) r.add('alignment');
+  if (f.broad > LIMITS.max_broad_fraction) r.add('blink');
+  if (f.saturation > LIMITS.max_saturation_fraction) r.add('signal quality');
+  if (f.events && !(f.snr >= LIMITS.min_snr)) r.add('signal quality');
+  return [...r].sort();
+}
+
+/* ------------------------------------------------------------------ shared drawings */
+/* Front view of an iris: radial stroma fibres, collarette, limbus, pupil and a ring reflection. */
+const IRIS = (() => {
+  const R = rng(2026), fib = [];
+  for (let i = 0; i < 820; i++) fib.push({ a: R() * Math.PI * 2, r1: .74 + R() * .26, curl: (R() - .5) * .26, al: .08 + R() * .3, c: R() < .45 ? 1 : R() < .3 ? 2 : 0, w: .6 + R() * 1.1, wob: R() * 6 });
+  const crypt = []; for (let i = 0; i < 26; i++) crypt.push({ a: R() * 7, r: .52 + R() * .3, s: .03 + R() * .04 });
+  return { fib, crypt };
+})();
+const IRIS_COL = ['#1d3fb8', '#2b5cff', '#14161c'];
+function drawIris(g, cx, cy, R, t, o = {}) {
+  const pr = R * (o.pupil ?? (.33 + .015 * Math.sin(t * .7) + .008 * Math.sin(t * 1.9)));
+  const flash = o.flash || 0, squash = o.squash || 0;
+  g.save();
+  // sclera shadow ring
+  const sg = g.createRadialGradient(cx, cy, R * .96, cx, cy, R * 1.35);
+  sg.addColorStop(0, 'rgba(20,22,28,.10)'); sg.addColorStop(1, 'rgba(20,22,28,0)');
+  g.fillStyle = sg; g.beginPath(); g.arc(cx, cy, R * 1.35, 0, 7); g.fill();
+  // iris ground
+  const ig = g.createRadialGradient(cx, cy, pr, cx, cy, R);
+  ig.addColorStop(0, '#eef2ff'); ig.addColorStop(.5, '#d6dfff'); ig.addColorStop(1, '#a8b9f4');
+  g.fillStyle = ig; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+  // fibres
+  g.lineCap = 'round';
+  for (const f of IRIS.fib) {
+    const a = f.a + Math.sin(t * .2 + f.wob) * .004;
+    const r0 = pr * 1.02, r1 = R * f.r1;
+    const x0 = cx + Math.cos(a) * r0, y0 = cy + Math.sin(a) * r0;
+    const am = a + f.curl, rm = (r0 + r1) / 2;
+    const x1 = cx + Math.cos(a) * r1, y1 = cy + Math.sin(a) * r1;
+    g.strokeStyle = IRIS_COL[f.c]; g.globalAlpha = f.al; g.lineWidth = f.w;
+    g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx + Math.cos(am) * rm, cy + Math.sin(am) * rm, x1, y1); g.stroke();
+  }
+  g.globalAlpha = 1;
+  // crypts
+  for (const c of IRIS.crypt) { g.fillStyle = 'rgba(20,30,80,.04)'; g.beginPath(); g.ellipse(cx + Math.cos(c.a) * R * c.r, cy + Math.sin(c.a) * R * c.r, R * c.s, R * c.s * 2.2, c.a, 0, 7); g.fill(); }
+  // collarette
+  g.strokeStyle = 'rgba(20,30,90,.45)'; g.lineWidth = 2.2; g.beginPath();
+  for (let i = 0; i <= 120; i++) { const a = i / 120 * Math.PI * 2, r = pr * 1.62 + Math.sin(a * 9 + 1.3) * R * .018 + Math.sin(a * 23) * R * .008; const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.stroke();
+  // limbus
+  const lg = g.createRadialGradient(cx, cy, R * .86, cx, cy, R * 1.01);
+  lg.addColorStop(0, 'rgba(20,22,40,0)'); lg.addColorStop(1, 'rgba(20,30,70,.5)');
+  g.fillStyle = lg; g.beginPath(); g.arc(cx, cy, R * 1.01, 0, 7); g.fill();
+  // pupil
+  g.fillStyle = '#0c0e13'; g.beginPath(); g.arc(cx, cy, pr, 0, 7); g.fill();
+  // ring reflection of the instrument's light (flattens under the puff)
+  const rr0 = R * .16, sy = 1 - squash * .55;
+  g.save(); g.translate(cx - R * .06, cy - R * .04); g.scale(1, sy);
+  g.strokeStyle = `rgba(255,255,255,${.75 + .25 * flash})`; g.lineWidth = 3 + flash * 5;
+  g.beginPath(); g.arc(0, 0, rr0, 0, 7); g.stroke();
+  if (flash > .01) { const fg = g.createRadialGradient(0, 0, 0, 0, 0, rr0 * 1.4); fg.addColorStop(0, `rgba(255,255,255,${.95 * flash})`); fg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = fg; g.beginPath(); g.arc(0, 0, rr0 * 1.4, 0, 7); g.fill(); }
+  g.restore();
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.ellipse(cx + R * .2, cy - R * .22, R * .05, R * .03, -.6, 0, 7); g.fill();
+  g.restore();
+}
+
+/* ------------------------------------------------------------------ scene registry */
+const SC = [];
+const scene = d => SC.push(d);
+const L = (s, d = 0) => `<span class="m"><span style="--d:${d}s">${s}</span></span>`;
+
+/* ================================================================== 1 · Title */
+scene({
+  id: 'title', title: 'AirTon', ev: null, tr: 'fade', quiet: true,
+  beats: [{ dur: 2, hold: 6 }],
+  notes: ['AirTon is a proposed portable device that measures eye pressure with a puff of air and two flashes of light. The first product is home monitoring for patients who are already under a doctor\'s care. This talk covers only what the repository records: the physics, the architecture, the estimation software and its synthetic results, the separate retinal research, and what has not been done yet. Watch the eye: every few seconds a pulse arrives and the ring of light flashes twice.'],
+  html: `
+    <div class="eb" style="left:120px;top:120px" data-b="0">${L('Research presentation · 29 November 2026', .1)}</div>
+    <h1 class="hl" style="left:110px;top:270px;font-size:250px;letter-spacing:-.065em;font-weight:660;line-height:.9" data-b="0">${L('AirTon', .15)}</h1>
+    <p class="sub" style="left:120px;top:560px;width:760px;font-size:38px;color:#14161c" data-b="0">${L('Eye pressure from a puff of air', .45)}${L('and two flashes of light.', .55)}</p>
+    <p class="sub" style="left:120px;top:690px;width:720px;font-size:26px" data-b="0">${L('For home monitoring, under a doctor\'s care.', .75)}</p>
+    <div class="small" style="left:120px;top:868px;width:900px;color:#14161c;font-size:24px" data-b="0">${L('Saravanan R K · Vasanth K · Aravindselvan C', .95)}</div>
+    <div class="small" style="left:120px;top:912px;width:1000px;font-size:19px" data-b="0">${L('Guided by Dr. J. Thamil Selvi, Head of the Department of ECE · Sri Sairam Engineering College, Chennai', 1.05)}</div>`,
+  draw(g, s) {
+    const cx = 1390, cy = 520, R = 300, a = E.out5(clamp(s.t / 2.2));
+    const period = 5.2, ph = ((s.t - 1.2) % period + period) % period / period;
+    const pulse = s.t > 1.2 ? Math.exp(-.5 * ((ph - .5) / .09) ** 2) : 0;
+    const fl = s.t > 1.2 ? Math.exp(-.5 * ((ph - .4) / .018) ** 2) + Math.exp(-.5 * ((ph - .62) / .018) ** 2) : 0;
+    // dial ticks
+    g.save(); g.globalAlpha = a;
+    for (let i = 0; i < 180; i++) {
+      const an = i / 180 * Math.PI * 2 - Math.PI / 2, big = i % 15 === 0, r0 = R * 1.33, r1 = r0 + (big ? 26 : 12);
+      g.strokeStyle = big ? C.ink : C.faint; g.lineWidth = big ? 2 : 1.2;
+      g.beginPath(); g.moveTo(cx + Math.cos(an) * r0, cy + Math.sin(an) * r0); g.lineTo(cx + Math.cos(an) * r1, cy + Math.sin(an) * r1); g.stroke();
+    }
+    // the pulse as a sweep on the dial
+    if (pulse > .01) { g.strokeStyle = C.sel; g.lineWidth = 4; g.globalAlpha = a * pulse; g.beginPath(); g.arc(cx, cy, R * 1.33 - 10, -Math.PI / 2, -Math.PI / 2 + pulse * Math.PI * 1.4); g.stroke(); }
+    g.restore();
+    T(g, '32 ms', cx + R * 1.33 + 38, cy + 6, { size: 16, alpha: a });
+    T(g, '0', cx - 4, cy - R * 1.33 - 40, { size: 16, alpha: a });
+    g.save(); g.globalAlpha = a; g.translate(cx, cy); g.scale(lerp(.92, 1, a), lerp(.92, 1, a)); g.translate(-cx, -cy);
+    drawIris(g, cx, cy, R, s.t, { flash: clamp(fl), squash: pulse });
+    g.restore();
+    // pressure wavefront rings
+    if (pulse > .02) for (let k = 0; k < 3; k++) {
+      const rr2 = R * (1.02 + ((ph * 3 + k / 3) % 1) * .3);
+      g.strokeStyle = C.sel; g.globalAlpha = pulse * .25 * (1 - ((ph * 3 + k / 3) % 1)); g.lineWidth = 1.5;
+      g.beginPath(); g.arc(cx, cy, rr2, 0, 7); g.stroke(); g.globalAlpha = 1;
+    }
+    sel(g, cx - R * .3, cy - R * .32, R * .48, R * .48, clamp((s.t - 2.6) / .6), fl > .3 ? 'flash' : 'corneal reflex');
+  }
+});
+
+/* ================================================================== 2 · Problem and the first product */
+const MONTHS = [['Jan', 31], ['Feb', 28], ['Mar', 31], ['Apr', 30], ['May', 31], ['Jun', 30], ['Jul', 31], ['Aug', 31], ['Sep', 30], ['Oct', 31], ['Nov', 30], ['Dec', 31]];
+scene({
+  id: 'problem', title: 'The pressure you cannot feel', ev: ['k', 'Supplied', 'specification · July 2025 concept survey, 21 interviews'], tr: 'blink',
+  beats: [{ dur: 2.2, hold: 5 }, { dur: 3.2, hold: 5 }, { dur: 1.2, hold: 7 }],
+  notes: [
+    'Glaucoma damages the optic nerve, often with no early symptoms. Doctors follow eye pressure over months and years, and today it is measured in the clinic. In the team\'s concept survey, the most common answers were an annual or a quarterly check-up. Four dots: four readings a year.',
+    'At home, readings can be taken when the doctor\'s care plan asks for them. The pattern here is illustrative. The repository leaves the schedule empty on purpose, because it must come from a reviewed care plan, not from us.',
+    'This is the product decision, made by the founder on 4 October 2026. AirTon measures pressure. The clinician interprets it, alongside the examinations. No diagnosis, no ruling glaucoma out, no medication changes, no autonomous triage. Pressure alone cannot establish or exclude glaucoma.'],
+  html: `
+    <div class="eb" style="left:120px;top:120px" data-b="0">${L('The problem')}</div>
+    <h2 class="hl" style="left:120px;top:170px;width:760px" data-b="0">${L('The pressure', .05)}${L('you cannot feel.', .12)}</h2>
+    <p class="sub" style="left:120px;top:400px;width:700px" data-b="0">${L('Glaucoma damages the optic nerve,', .3)}${L('often with no early symptoms.', .36)}${L('Doctors follow eye pressure for years,', .42)}${L('and today it is <b>measured in the clinic.</b>', .48)}</p>
+    <div class="xo" data-x="2">
+      <p class="small" style="left:120px;top:690px;width:700px" data-b="0">${L('Concept survey answers on check-up frequency:', .7)}${L('annual 44% · quarterly 36% · monthly 20%.', .76)}</p>
+    </div>
+    <div data-b="2" class="fd" style="position:absolute;left:0;top:0;width:1920px;height:1080px;background:#fff"></div>
+    <div class="eb" style="left:120px;top:120px" data-b="2">${L('The first product · chosen 4 October 2026', .1)}</div>
+    <h2 class="hl" style="left:120px;top:250px;width:1500px;font-size:104px" data-b="2">${L('AirTon <span class="blue">measures.</span>', .15)}${L('The clinician interprets.', .25)}</h2>
+    <p class="sub" style="left:120px;top:520px;width:1100px" data-b="2">${L('Home eye-pressure monitoring for patients already under a doctor\'s care,', .4)}${L('following a care plan the clinician sets.', .46)}</p>
+    <div class="chips fd" style="left:120px;top:690px;--d:.6s" data-b="2"><span class="chip"><s>×</s>Diagnosis</span><span class="chip"><s>×</s>Ruling glaucoma out</span><span class="chip"><s>×</s>Medication changes</span><span class="chip"><s>×</s>Autonomous triage</span></div>
+    <p class="small fd" style="left:120px;top:830px;width:1200px;--d:.8s" data-b="2">Pressure alone cannot establish or exclude glaucoma (US National Eye Institute, cited in the specification).<br>Retinal image classification stays a separate research track.</p>`,
+  init() {
+    const R = rng(11); this.days = [];
+    let doy = 0;
+    MONTHS.forEach(([m, n], mi) => { for (let d = 0; d < n; d++) { this.days.push({ mi, d, doy, r: R() }); doy++; } });
+    this.clinic = new Set([20, 111, 203, 294]);
+    this.home = new Set(); this.days.forEach(d => { const wd = d.doy % 7; if (wd === 1 || wd === 4) this.home.add(d.doy); });
+  },
+  draw(g, s) {
+    const fade = 1 - s.k(2, 0, .5);
+    if (fade <= 0) return;
+    g.save(); g.globalAlpha = fade;
+    const x0 = 1010, y0 = 250, px = 25, py = 46, a0 = s.k(0, .1, .7);
+    T(g, 'ONE YEAR', x0, y0 - 40, { size: 16, ls: 2, alpha: a0 });
+    MONTHS.forEach(([m], mi) => T(g, m, x0 - 18, y0 + mi * py + 6, { size: 15, align: 'right', alpha: a0, base: 'middle' }));
+    const k1 = s.k(1, 0, 1, E.lin);
+    for (const d of this.days) {
+      const x = x0 + d.d * px, y = y0 + d.mi * py;
+      const appear = clamp((s.p[0] * 2.2 - d.doy / 365 * .9) * 3);
+      if (appear <= 0) continue;
+      let r = 5.2 * E.outBack(appear), col = C.faint;
+      const isC = this.clinic.has(d.doy), isH = this.home.has(d.doy);
+      if (isC) { const c = clamp((s.p[0] * 2.2 - 1.1) * 3); if (c > 0) { col = C.ink; r = lerp(5.2, 9, E.outBack(c)); } }
+      if (isH && !isC) { const h = clamp((k1 * 1.25 - d.doy / 365) * 8); if (h > 0) { col = C.sel; r = lerp(5.2, 7.5, E.outBack(h)); } }
+      g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    }
+    const c = clamp((s.p[0] * 2.2 - 1.3) * 2);
+    T(g, '4 clinic readings a year', x0, y0 + 12 * py + 18, { size: 22, color: C.ink, w: 500, font: 'sans', alpha: c * (1 - s.k(1, 0, .2)) });
+    T(g, 'at a quarterly check-up', x0, y0 + 12 * py + 48, { size: 16, alpha: c * (1 - s.k(1, 0, .2)) });
+    const h = s.k(1, .5, 1);
+    T(g, 'Home readings, when the care plan asks', x0, y0 + 12 * py + 18, { size: 22, color: C.sel, w: 500, font: 'sans', alpha: h });
+    T(g, 'illustrative pattern · the real schedule comes from a reviewed care plan', x0, y0 + 12 * py + 48, { size: 16, alpha: h });
+    g.restore();
+  }
+});
+
+/* ================================================================== 3 · Physics */
+const PHY = (() => { const sim = simulate({ iop: 16, cct: 545 }, 4); const f = extract(sim, { lat: 0, ax: 0 }); return { sim, f }; })();
+scene({
+  id: 'physics', title: 'A puff flattens the cornea twice', ev: ['b', 'Synthetic', 'simulator airton-synthetic-applanation-1 · assumed physics'], tr: 'aperture',
+  beats: [{ dur: 4.2, hold: 2.5, delay: .6 }, { dur: 4.2, hold: 3 }, { dur: 1.4, hold: 8 }],
+  notes: [
+    'This is the measurement, slowed down about two hundred times. A 32-millisecond air pulse rises against the cornea. On the way in the cornea flattens, a flat surface reflects the light straight into the detector, and we get a flash. The pressure at that instant is P1.',
+    'The cornea is viscous, so it lags behind the air. It flattens a second time on the way out, at a lower pressure. That is P2. The traces come from the repository\'s simulator. No AirTon hardware recording exists yet.',
+    'Two numbers fall out. The midpoint of P1 and P2 tracks eye pressure plus a corneal resistance term. The gap between them, the hysteresis, carries information about the cornea itself. This is dynamic bidirectional applanation, the principle the simulator models.'],
+  html: `
+    <div class="eb" style="left:120px;top:100px" data-b="0">${L('Measurement physics')}</div>
+    <h2 class="hl" style="left:120px;top:146px;width:1600px;font-size:70px" data-b="0">${L('A puff of air flattens the cornea twice.', .08)}</h2>
+    <div data-b="2" style="position:absolute;left:1090px;top:750px;width:740px;display:grid;grid-template-columns:1fr 1fr;gap:6px 40px">
+      <p class="sub" style="position:relative;font-size:32px;color:#14161c">${L('½(P1 + P2)', .1)}${L('≈ IOP + R<sub>c</sub>', .15)}</p>
+      <p class="sub" style="position:relative;font-size:32px;color:#14161c">${L('P1 − P2', .3)}${L('= hysteresis', .35)}</p>
+      <p class="small" style="position:relative;font-size:18px">${L('R<sub>c</sub>: corneal resistance,', .2)}${L('from thickness and stiffness', .24)}</p>
+      <p class="small" style="position:relative;font-size:18px">${L('the cornea\'s viscous lag;', .4)}${L('it hints at R<sub>c</sub>', .44)}</p>
+    </div>`,
+  init() {
+    this.parts = []; this.R = rng(5); this.last = 0;
+    const f = PHY.f; this.t1 = f.t1; this.t2 = f.t2;
+  },
+  enter() { this.parts = []; },
+  draw(g, s) {
+    const sim = PHY.sim, f = PHY.f;
+    const k0 = s.k(0, 0, 1, E.io2), k1 = s.k(1, 0, 1, E.io2), k2 = s.k(2);
+    const tm = s.beat === 0 || k1 <= 0 ? this.t1 * k0 : lerp(this.t1, 31.9, k1);
+    const idx = clamp(tm / DT, 0, N - 1), i0 = Math.floor(idx);
+    const yv = interp(sim.y, idx), state = yv / sim.T, refl = interp(sim.ref, idx);
+    const flat = clamp((refl - .03) / .97);
+    const pAt = interp(sim.pulse, idx);
+    const A = s.k(0, 0, .25);
+    // ---------- cross-section
+    const ex = 560, ey = 600, ER = 160, span = 1.0, apex = ex - ER, sag = ER * (1 - Math.cos(span));
+    g.save(); g.globalAlpha = A * (1 - k2 * .2);
+    g.strokeStyle = C.faint; g.lineWidth = 2;
+    const gcx = ex - ER * Math.cos(span) + Math.sqrt(240 * 240 - (ER * Math.sin(span)) ** 2), ga = Math.atan2(-ER * Math.sin(span), ex - ER * Math.cos(span) - gcx);
+    g.beginPath(); g.arc(gcx, ey, 240, ga, -ga); g.stroke();
+    g.strokeStyle = C.faint; g.lineWidth = 6; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(492, ey - 128); g.lineTo(492, ey - 42); g.moveTo(492, ey + 42); g.lineTo(492, ey + 128); g.stroke();
+    g.lineWidth = 2; g.beginPath(); g.ellipse(532, ey, 30, 88, 0, 0, 7); g.stroke();
+    T(g, 'IRIS', 470, ey + 150, { size: 14, ls: 1.5, align: 'right', color: C.faint });
+    T(g, 'LENS', 532, ey - 104, { size: 14, ls: 1.5, align: 'center', color: C.faint });
+    // cornea
+    const push = clamp(state, 0, 1.6), xf = apex + Math.min(push, 1) * sag * .42, conc = Math.max(0, push - 1) * .9;
+    const pts = [];
+    for (let i = 0; i <= 90; i++) { const th = -span + 2 * span * i / 90; let x = ex - ER * Math.cos(th); const y = ey + ER * Math.sin(th); if (x < xf) x = xf + (xf - x) * conc; pts.push([x, y]); }
+    g.strokeStyle = C.ink; g.lineWidth = 7; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+    // nozzle
+    g.fillStyle = C.ink; rr(g, 100, ey - 20, 130, 40, 4); g.fill();
+    g.fillStyle = C.paper; g.fillRect(214, ey - 7, 16, 14);
+    T(g, 'NOZZLE', 100, ey + 56, { size: 15, ls: 1.5 });
+    T(g, 'CORNEA', apex + 6, ey - 150, { size: 15, ls: 1.5, align: 'center', color: C.ink });
+    // air particles
+    const surfX = y => { const th = Math.asin(clamp((y - ey) / ER, -1, 1)); let x = ex - ER * Math.cos(th); if (x < xf) x = xf + (xf - x) * conc; return x; };
+    const rate = pAt / 72;
+    if (s.dt > 0 && rate > .03) for (let n = 0; n < Math.round(rate * 5); n++) this.parts.push({ x: 232, y: ey + this.R.g() * 8, vx: 900 + this.R() * 500, vy: this.R.g() * 60, life: 1, hit: false });
+    g.fillStyle = C.sel;
+    for (const p of this.parts) {
+      p.x += p.vx * s.dt; p.y += p.vy * s.dt;
+      const sx = surfX(p.y);
+      if (!p.hit && p.x >= sx - 3) { p.hit = true; p.x = sx - 3; p.vx = -60 - this.R() * 80; p.vy = (p.y < ey ? -1 : 1) * (300 + this.R() * 400); }
+      if (p.hit) p.life -= s.dt * 1.6;
+      g.globalAlpha = A * clamp(p.life) * .7; g.fillRect(p.x, p.y, 3, 3);
+    }
+    this.parts = this.parts.filter(p => p.life > 0 && p.x < 900);
+    g.globalAlpha = A * (1 - k2 * .2);
+    // light path
+    const src = [300, 360], det = [300, 840], hit = [surfX(ey), ey];
+    g.strokeStyle = 'rgba(43,92,255,.55)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(...src); g.lineTo(...hit); g.stroke();
+    const dev = (1 - flat) * (state < 1 ? -.55 : .55);
+    const ang = Math.atan2(det[1] - hit[1], det[0] - hit[0]) + dev, len = 270;
+    g.strokeStyle = `rgba(43,92,255,${.25 + .7 * flat})`; g.lineWidth = 2 + flat * 4;
+    g.beginPath(); g.moveTo(...hit); g.lineTo(hit[0] + Math.cos(ang) * len, hit[1] + Math.sin(ang) * len); g.stroke();
+    g.fillStyle = C.ink; rr(g, src[0] - 34, src[1] - 22, 68, 44, 6); g.fill();
+    glowDot(g, src[0] + 30, src[1] + 10, 6, '#2b5cff', 1);
+    rr(g, det[0] - 34, det[1] - 22, 68, 44, 6); g.fillStyle = C.ink; g.fill();
+    if (flat > .05) glowDot(g, det[0] + 30, det[1] - 10, 6 + flat * 10, '#2b5cff', flat);
+    T(g, 'LIGHT', src[0] - 34, src[1] - 36, { size: 15, ls: 1.5 });
+    T(g, 'DETECTOR', det[0] - 34, det[1] + 52, { size: 15, ls: 1.5 });
+    g.restore();
+    sel(g, hit[0] - 16, ey - 70, 32, 140, A * (flat > .6 ? 1 : 0) * (1 - k2), 'flat · flash', C.sel, true);
+    // ---------- traces
+    const X0 = 1090, X1 = 1810, PY0 = 290, PY1 = 490, OY0 = 560, OY1 = 660;
+    const lift = k2 * 0; // traces stay; equations sit below
+    const tx = t => lerp(X0, X1, t / 32);
+    const py = v => lerp(PY1, PY0, v / 80), oy = v => lerp(OY1, OY0, v / 1);
+    g.save(); g.globalAlpha = A;
+    g.strokeStyle = C.hair; g.lineWidth = 1;
+    for (let v = 0; v <= 80; v += 20) { g.beginPath(); g.moveTo(X0, py(v)); g.lineTo(X1, py(v)); g.stroke(); T(g, String(v), X0 - 14, py(v) + 5, { size: 14, align: 'right' }); }
+    T(g, 'mmHg', X0 - 14, PY0 - 24, { size: 14, align: 'right' });
+    for (let v = 0; v <= 1; v++) { g.beginPath(); g.moveTo(X0, oy(v)); g.lineTo(X1, oy(v)); g.stroke(); T(g, String(v), X0 - 14, oy(v) + 5, { size: 14, align: 'right' }); }
+    for (let t = 0; t <= 32; t += 8) T(g, t + ' ms', tx(t), OY1 + 30, { size: 14, align: 'center' });
+    // pressure trace (ink) and optical trace (blue, scaled into same box)
+    const upto = Math.max(1, Math.floor(idx));
+    g.lineWidth = 3; g.strokeStyle = C.ink; g.lineJoin = 'round';
+    g.beginPath(); for (let i = 0; i <= upto; i++) { const x = tx(i * DT), y = py(sim.pressure[i]); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+    g.strokeStyle = C.sel; g.lineWidth = 2.5;
+    g.beginPath(); for (let i = 0; i <= upto; i++) { const x = tx(i * DT), y = oy(sim.optical[i]); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+    glowDot(g, tx(tm), py(interp(sim.pressure, idx)), 5, '#14161c', 1);
+    glowDot(g, tx(tm), oy(interp(sim.optical, idx)), 5, '#2b5cff', 1);
+    T(g, 'AIR PRESSURE', X1, PY0 - 24, { size: 15, ls: 1.2, align: 'right', color: C.ink });
+    T(g, 'OPTICAL DETECTOR', X1, OY0 - 18, { size: 15, ls: 1.2, align: 'right', color: C.sel });
+    T(g, 't = ' + tm.toFixed(1) + ' ms', X0, PY0 - 24, { size: 15, color: C.ink });
+    // events
+    const ev = (t, p, lab, a) => {
+      if (a <= 0) return;
+      g.save(); g.globalAlpha *= a; g.setLineDash([4, 5]); g.strokeStyle = C.sel; g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(tx(t), PY0 - 4); g.lineTo(tx(t), OY1); g.stroke(); g.restore();
+      sel(g, tx(t) - 12, py(p) - 12, 24, 24, a, `${lab} · ${p.toFixed(1)} mmHg`);
+    };
+    ev(f.t1, f.p1, 'P1', clamp((tm - f.t1 + .25) * 3));
+    ev(f.t2, f.p2, 'P2', clamp((tm - f.t2 + .25) * 3));
+    g.restore();
+  }
+});
+
+/* ================================================================== 4 · Lab (interactive) */
+scene({
+  id: 'lab', title: 'Fire the puff yourself', ev: ['b', 'Synthetic', 'simulator + deterministic rules · synthetic development limits'], tr: 'pulse', interactive: true,
+  beats: [{ dur: 1.2, hold: 14 }],
+  notes: ['This slide is live. The simulator and the deterministic rules run in the page. Change the true eye pressure and both events move. Thicken the cornea and the events move too, even though the pressure did not change: the signal cannot tell thickness from pressure. Push the alignment past one millimetre, or add a blink, and the acquisition is rejected with a reason and no number. The learned quality, domain and uncertainty gates and the estimators do not run here.'],
+  html: `
+    <div class="eb" style="left:120px;top:100px" data-b="0">${L('Live simulator')}</div>
+    <h2 class="hl" style="left:120px;top:146px;width:1600px;font-size:70px" data-b="0">${L('Fire the puff yourself.', .08)}</h2>
+    <div class="ctlbox ctl fd" data-b="0" style="--d:.3s">
+      <label for="lab-iop">True eye pressure <output id="lab-iop-o">18 mmHg</output><input id="lab-iop" type="range" min="8" max="40" step="1" value="18"></label>
+      <label for="lab-cct">Corneal thickness <output id="lab-cct-o">545 µm</output><input id="lab-cct" type="range" min="480" max="620" step="5" value="545"></label>
+      <label for="lab-lat">Sideways misalignment <output id="lab-lat-o">0.0 mm</output><input id="lab-lat" type="range" min="0" max="2" step="0.1" value="0"></label>
+      <div class="row"><button class="tog" id="lab-blink" type="button" aria-pressed="false">Blink</button><button class="fire" id="lab-fire" type="button">Fire</button></div>
+    </div>
+    <div class="verdict fd" data-b="0" style="--d:.5s"><span class="st ok" id="lab-st">Accepted</span><span class="vals" id="lab-vals"></span></div>`,
+  init() {
+    this.o = { iop: 18, cct: 545, lat: 0, blink: false }; this.seed = 21; this.fire = 1;
+    const up = () => {
+      const v = id => +$('#' + id, this.el).value;
+      this.o.iop = v('lab-iop'); this.o.cct = v('lab-cct'); this.o.lat = v('lab-lat');
+      $('#lab-iop-o', this.el).textContent = this.o.iop + ' mmHg';
+      $('#lab-cct-o', this.el).textContent = this.o.cct + ' µm';
+      $('#lab-lat-o', this.el).textContent = this.o.lat.toFixed(1) + ' mm';
+      this.run();
+    };
+    ['lab-iop', 'lab-cct', 'lab-lat'].forEach(id => $('#' + id, this.el).addEventListener('input', up));
+    $('#lab-blink', this.el).addEventListener('click', e => { this.o.blink = !this.o.blink; e.currentTarget.setAttribute('aria-pressed', this.o.blink); this.seed++; this.fire = 0; this.run(); });
+    $('#lab-fire', this.el).addEventListener('click', () => { this.seed++; this.fire = 0; this.run(); });
+    this.run();
+  },
+  run() {
+    this.sim = simulate({ iop: this.o.iop, cct: this.o.cct, lat: this.o.lat, blink: this.o.blink }, this.seed);
+    this.f = extract(this.sim, { lat: this.o.lat, ax: 0 });
+    this.r = rules(this.f);
+    const st = $('#lab-st', this.el), vals = $('#lab-vals', this.el);
+    if (this.r.length) {
+      st.textContent = 'Rejected'; st.className = 'st no';
+      vals.innerHTML = `${this.r.join(' · ')}<br><em>no number is reported</em>`;
+    } else {
+      st.textContent = 'Accepted'; st.className = 'st ok';
+      const m = (this.f.p1 + this.f.p2) / 2;
+      vals.innerHTML = `P1 ${this.f.p1.toFixed(1)} · P2 ${this.f.p2.toFixed(1)} · ½(P1+P2) ${m.toFixed(1)} mmHg<br><em>hysteresis ${(this.f.p1 - this.f.p2).toFixed(1)} · SNR ${this.f.snr.toFixed(0)} · uncalibrated midpoint, not an estimate</em>`;
+    }
+  },
+  draw(g, s) {
+    this.fire = Math.min(1, this.fire + s.dt / .9);
+    const sim = this.sim, f = this.f, A = s.k(0);
+    const X0 = 820, X1 = 1800, PY0 = 320, PY1 = 530, OY0 = 620, OY1 = 800;
+    const tx = t => lerp(X0, X1, t / 32), py = v => lerp(PY1, PY0, v / 80), oy = v => lerp(OY1, OY0, v);
+    g.save(); g.globalAlpha = A;
+    g.strokeStyle = C.hair; g.lineWidth = 1;
+    for (let v = 0; v <= 80; v += 20) { g.beginPath(); g.moveTo(X0, py(v)); g.lineTo(X1, py(v)); g.stroke(); T(g, String(v), X0 - 14, py(v) + 5, { size: 14, align: 'right' }); }
+    for (let v = 0; v <= 1.001; v += .5) { g.beginPath(); g.moveTo(X0, oy(v)); g.lineTo(X1, oy(v)); g.stroke(); T(g, v.toFixed(1), X0 - 14, oy(v) + 5, { size: 14, align: 'right' }); }
+    for (let t = 0; t <= 32; t += 8) T(g, t + ' ms', tx(t), OY1 + 30, { size: 14, align: 'center' });
+    T(g, 'AIR PRESSURE · mmHg', X0, PY0 - 22, { size: 15, ls: 1.2, color: C.ink });
+    T(g, 'OPTICAL DETECTOR · 12-bit ADC fraction', X0, OY0 - 22, { size: 15, ls: 1.2, color: C.sel });
+    const upto = Math.floor(E.out3(this.fire) * (N - 1));
+    g.lineJoin = 'round';
+    g.strokeStyle = C.ink; g.lineWidth = 2.6; g.beginPath(); for (let i = 0; i <= upto; i++) { const x = tx(i * DT), y = py(sim.pressure[i]); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+    const bad = this.r.length > 0;
+    g.strokeStyle = bad ? C.hot : C.sel; g.lineWidth = 2.4; g.beginPath(); for (let i = 0; i <= upto; i++) { const x = tx(i * DT), y = oy(sim.optical[i]); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+    if (f.events && this.fire > .95) {
+      const a = clamp((this.fire - .95) * 20);
+      for (const [t, p, lab] of [[f.t1, f.p1, 'P1'], [f.t2, f.p2, 'P2']]) {
+        g.save(); g.globalAlpha *= a; g.setLineDash([4, 5]); g.strokeStyle = bad ? C.hot : C.sel; g.lineWidth = 1.2; g.beginPath(); g.moveTo(tx(t), PY0); g.lineTo(tx(t), OY1); g.stroke(); g.restore();
+        sel(g, tx(t) - 11, py(p) - 11, 22, 22, a, `${lab} ${p.toFixed(1)}`, bad ? C.hot : C.sel);
+      }
+    }
+    g.restore();
+  }
+});
+
+/* ================================================================== 5 · Hardware architecture */
+scene({
+  id: 'hardware', title: 'One controller owns every permission to fire', ev: ['o', 'Proposed', 'target architecture · not built'], tr: 'slit',
+  beats: [{ dur: 3, hold: 4 }, { dur: 2, hold: 7 }],
+  notes: [
+    'The proposed hardware split. An application host, a Pi-class computer whose exact choice is still pending, runs the interface and keeps the local record and encrypted outbox. A dedicated acquisition and safety controller drives the pneumatic path and reads the pressure transducer and the optical detector, all aimed at a model-eye fixture first.',
+    'The important line is the one that is missing. The host can only ask. The controller owns timing, the watchdog, interlocks, exposure limits and safe shutdown. The phone, the cloud and the model have no actuation path. Concept drawings from September 2026 exist; editable CAD, a PCB and an as-built device do not. The plan is to prove one channel on a bench, then bilateral.'],
+  html: `
+    <div class="eb" style="left:120px;top:100px" data-b="0">${L('Hardware')}</div>
+    <h2 class="hl" style="left:120px;top:146px;width:1700px;font-size:70px" data-b="0">${L('One controller owns every permission to fire.', .08)}</h2>
+    <p class="small fd" style="left:120px;top:940px;width:1640px;--d:.5s" data-b="1">Concept drawings exist (Sept 2026). No editable CAD, PCB or as-built device yet. Prove one channel on a model-eye bench first; bilateral later.</p>`,
+  draw(g, s) {
+    const a = s.k(0), b = s.k(1);
+    const box = (x, y, w, h, title, sub, o = {}) => {
+      const ap = clamp((a - (o.d || 0)) * 3);
+      if (ap <= 0) return;
+      g.save(); g.globalAlpha = ap;
+      g.fillStyle = o.fill || C.paper; rr(g, x, y, w, h, 6); g.fill();
+      g.strokeStyle = o.stroke || C.ink; g.lineWidth = o.lw || 1.6; if (o.dash) g.setLineDash(o.dash); rr(g, x, y, w, h, 6); g.stroke(); g.setLineDash([]);
+      T(g, title, x + 20, y + 36, { size: o.ts || 23, w: 600, font: 'sans', color: o.tc || C.ink });
+      if (sub) sub.split('\n').forEach((ln, i) => T(g, ln, x + 20, y + 66 + i * 24, { size: 15, color: o.sc || C.dim }));
+      g.restore();
+    };
+    const wire = (pts, d, col = C.ink, dash, head = true) => {
+      const ap = clamp((a - d) * 2.5); if (ap <= 0) return;
+      g.save(); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1.6; if (dash) g.setLineDash(dash);
+      seg(g, pts, E.io3(ap)); g.setLineDash([]);
+      if (head && ap >= 1) { const [x1, y1] = pts[pts.length - 1], [x0, y0] = pts[pts.length - 2]; arrowHead(g, x1, y1, Math.atan2(y1 - y0, x1 - x0), 11); }
+      g.restore();
+    };
+    // packets travelling on wires
+    const packet = (pts, ph, col) => {
+      if (a < 1) return; let L = 0; const d = [0]; for (let i = 1; i < pts.length; i++) { L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); d.push(L); }
+      const u = ((s.t * .35 + ph) % 1) * L; let i = 1; while (i < d.length - 1 && d[i] < u) i++;
+      const f = (u - d[i - 1]) / (d[i] - d[i - 1] || 1); glowDot(g, lerp(pts[i - 1][0], pts[i][0], f), lerp(pts[i - 1][1], pts[i][1], f), 3.5, col, .9);
+    };
+    const CX = 760, CY = 470, CW = 400, CH = 190;
+    // host
+    box(CX, 270, CW, 110, 'Application host', 'Pi-class · interface · local record\nencrypted outbox', { d: .05 });
+    // controller
+    box(CX, CY, CW, CH, 'Acquisition & safety controller', 'timing · watchdog · interlocks\nexposure limits · safe shutdown\nsynchronised raw acquisition', { d: 0, lw: 2.6, ts: 25 });
+    // pneumatic path
+    box(240, 430, 300, 84, 'Pump', 'independently protected path', { d: .15 });
+    box(240, 560, 300, 84, 'Valve', null, { d: .2 });
+    box(240, 690, 300, 84, 'Nozzle', 'characterised stimulus', { d: .25 });
+    box(240, 820, 300, 84, 'Pressure transducer', null, { d: .3 });
+    // optics
+    box(1380, 430, 300, 84, 'Light source', 'exposure under review', { d: .2 });
+    box(1380, 560, 300, 84, 'Optical detector', null, { d: .25 });
+    box(1380, 690, 300, 84, 'Alignment sensing', null, { d: .3 });
+    // eye fixture
+    const ea = clamp((a - .35) * 2.5);
+    if (ea > 0) { g.save(); g.globalAlpha = ea; g.strokeStyle = C.ink; g.lineWidth = 1.6; g.setLineDash([6, 6]); g.beginPath(); g.ellipse(960, 830, 150, 70, 0, 0, 7); g.stroke(); g.setLineDash([]); T(g, 'Model-eye fixture', 960, 826, { size: 21, w: 600, font: 'sans', color: C.ink, align: 'center' }); T(g, 'then the eye', 960, 852, { size: 15, align: 'center' }); g.restore(); }
+    // wires
+    const w1 = [[CX + 130, 380], [CX + 130, CY]], w2 = [[CX + 270, CY], [CX + 270, 380]];
+    wire(w1, .3); wire(w2, .32);
+    T(g, 'request', CX + 118, 430, { size: 14, align: 'right', alpha: clamp((a - .4) * 3) });
+    T(g, 'record', CX + 282, 430, { size: 14, alpha: clamp((a - .4) * 3) });
+    const wp = [[CX, CY + 40], [600, CY + 40], [600, 472], [540, 472]], wv = [[CX, CY + 95], [620, CY + 95], [620, 602], [540, 602]];
+    const wt = [[540, 862], [660, 862], [660, CY + 150], [CX, CY + 150]];
+    const wn = [[390, 514], [390, 560]], wn2 = [[390, 644], [390, 690]];
+    wire(wp, .35); wire(wv, .4); wire(wt, .45); wire(wn, .4); wire(wn2, .45);
+    const ws = [[CX + CW, CY + 40], [1320, CY + 40], [1320, 472], [1380, 472]], wd = [[1380, 602], [1300, 602], [1300, CY + 95], [CX + CW, CY + 95]], wa = [[1380, 732], [1280, 732], [1280, CY + 150], [CX + CW, CY + 150]];
+    wire(ws, .4); wire(wd, .45); wire(wa, .5);
+    wire([[390, 774], [390, 790], [810, 820]], .55, C.sel, [3, 5]);
+    wire([[1530, 774], [1530, 790], [1110, 820]], .55, C.sel, [3, 5]);
+    packet(wp, 0, '#14161c'); packet(wv, .3, '#14161c'); packet(wt, .6, '#14161c'); packet(wd, .2, '#2b5cff'); packet(ws, .5, '#2b5cff'); packet(w2, .1, '#2b5cff');
+    // the forbidden path
+    if (b > 0) {
+      g.save(); g.globalAlpha = b;
+      const bx = 1380, by = 270, bw = 300, bh = 84;
+      g.fillStyle = C.paper; rr(g, bx, by, bw, bh, 6); g.fill(); g.strokeStyle = C.faint; g.lineWidth = 1.6; rr(g, bx, by, bw, bh, 6); g.stroke();
+      T(g, 'Phone · cloud · model', bx + 20, by + 36, { size: 23, w: 600, font: 'sans', color: C.ink }); T(g, 'can view, cannot actuate', bx + 20, by + 64, { size: 15 });
+      g.strokeStyle = C.hot; g.lineWidth = 2; g.setLineDash([8, 7]);
+      seg(g, [[bx, by + 60], [1240, by + 60], [1240, 520], [CX + CW + 4, 520]], E.io3(clamp(b * 1.6)));
+      g.setLineDash([]);
+      const xx = 1240, xy = 420, xs = 16 * E.outBack(clamp(b * 2 - .8));
+      g.lineWidth = 4; g.beginPath(); g.moveTo(xx - xs, xy - xs); g.lineTo(xx + xs, xy + xs); g.moveTo(xx + xs, xy - xs); g.lineTo(xx - xs, xy + xs); g.stroke();
+      T(g, 'no actuation path', xx - 26, xy + 6, { size: 15, color: C.hot, align: 'right', alpha: clamp(b * 2 - 1) });
+      g.restore();
+      sel(g, CX - 10, CY - 10, CW + 20, CH + 20, b, 'owns every permission to fire', C.sel, true);
+    }
+  }
+});
+
+/* ================================================================== 6 · Firmware state machine */
+const STATES = ['BOOT', 'SELF_TEST', 'ALIGN', 'READY', 'CAPTURE', 'QUALITY_CHECK', 'RECORD', 'IDLE'];
+scene({
+  id: 'firmware', title: 'A state machine that cannot fire', ev: ['o', 'Proposed', 'firmware/state_model.py · non-actuating'], tr: 'ripple',
+  beats: [{ dur: 2, hold: 6 }, { dur: 3, hold: 6 }],
+  notes: [
+    'The firmware exists today as a host-side reference model. Boot, self-test, align, ready, capture, quality check, record, idle. A failed self-test or alignment means no puff.',
+    'Fault is reachable from every active state, and it ends in safe shutdown. The model has no GPIO, valve, pump, timing or optical drivers, so it cannot energise anything. No hardware actuation is implemented in this release. Timing, interlocks and exposure numbers are intentionally absent until they are reviewed.'],
+  html: `
+    <div class="eb" style="left:120px;top:100px" data-b="0">${L('Firmware')}</div>
+    <h2 class="hl" style="left:120px;top:146px;width:700px;font-size:70px" data-b="0">${L('A state machine', .08)}${L('that cannot fire.', .14)}</h2>
+    <p class="sub" style="left:120px;top:370px;width:600px;font-size:27px" data-b="0">${L('A host-side reference model of the', .3)}${L('firmware. Any failure in self-test', .34)}${L('or alignment blocks the puff.', .38)}</p>
+    <p class="sub" style="left:120px;top:600px;width:600px;font-size:27px" data-b="1">${L('<b>FAULT</b> is reachable from every', .1)}${L('active state and ends in safe shutdown.', .16)}</p>
+    <p class="small fd" style="left:120px;top:770px;width:600px;--d:.4s" data-b="1">No GPIO, valve, pump, timing or optical drivers. It cannot energise a device.</p>`,
+  draw(g, s) {
+    const cx = 1300, cy = 570, R = 330, a = s.k(0), b = s.k(1);
+    const pos = i => { const an = -Math.PI / 2 + i / 8 * Math.PI * 2; return [cx + Math.cos(an) * R, cy + Math.sin(an) * R * .92]; };
+    g.save(); g.globalAlpha = a;
+    g.strokeStyle = C.faint; g.lineWidth = 1.6;
+    g.beginPath(); g.ellipse(cx, cy, R, R * .92, 0, 0, Math.PI * 2 * E.io3(a)); g.stroke();
+    // fault spokes
+    if (b > 0) {
+      g.strokeStyle = C.hot; g.lineWidth = 1.4; g.setLineDash([5, 7]);
+      for (let i = 1; i < 8; i++) { const [x, y] = pos(i); const f = clamp(b * 2 - i * .08); if (f > 0) seg(g, [[x, y], [lerp(x, cx, .78), lerp(y, cy, .78)]], f); }
+      g.setLineDash([]);
+    }
+    // token
+    const cyc = 8 * 1.1; let tt = s.t % cyc; let ti = Math.floor(tt / 1.1), tf = clamp((tt % 1.1 - .6) / .5);
+    let tokenPos;
+    const inFault = b > .4 && s.since(1) > 1.4 && (s.since(1) - 1.4) % 7 < 4.5;
+    if (inFault) tokenPos = [cx, cy];
+    else { const [x0, y0] = pos(ti), [x1, y1] = pos((ti + 1) % 8); const an0 = -Math.PI / 2 + ti / 8 * Math.PI * 2, an1 = an0 + Math.PI / 4, an = lerp(an0, an1, E.io3(tf)); tokenPos = [cx + Math.cos(an) * R, cy + Math.sin(an) * R * .92]; }
+    STATES.forEach((n, i) => {
+      const [x, y] = pos(i), ap = clamp(a * 3 - i * .2);
+      if (ap <= 0) return;
+      const act = !inFault && ti === i && tf < .1;
+      g.font = `500 19px ${MONO}`; const w = g.measureText(n).width + 36;
+      g.save(); g.globalAlpha *= ap;
+      g.fillStyle = act ? C.ink : C.paper; rr(g, x - w / 2, y - 22, w, 44, 22); g.fill();
+      g.strokeStyle = C.ink; g.lineWidth = 1.6; rr(g, x - w / 2, y - 22, w, 44, 22); g.stroke();
+      T(g, n, x, y + 1, { size: 19, align: 'center', base: 'middle', color: act ? '#fff' : C.ink });
+      g.restore();
+    });
+    // fault node
+    if (b > 0) {
+      const e = E.outBack(clamp(b * 1.5));
+      g.save(); g.translate(cx, cy); g.scale(e, e);
+      g.fillStyle = inFault ? C.hot : C.paper; rr(g, -70, -26, 140, 52, 26); g.fill();
+      g.strokeStyle = C.hot; g.lineWidth = 2; rr(g, -70, -26, 140, 52, 26); g.stroke();
+      T(g, 'FAULT', 0, 2, { size: 21, align: 'center', base: 'middle', color: inFault ? '#fff' : C.hot, w: 600 });
+      g.restore();
+      T(g, 'safe shutdown', cx, cy + 58, { size: 15, align: 'center', color: C.hot, alpha: b });
+    }
+    glowDot(g, tokenPos[0], tokenPos[1] - (inFault ? 40 : 34), 6, inFault ? '#e5484d' : '#2b5cff', 1);
+    g.restore();
+  }
+});
+
+/* ================================================================== 7 · Gating */
+const GATE = (() => {
+  const R = rng(900), n = 900, art = new Set(shuffle([...Array(n).keys()], R).slice(0, 165));
+  const clean = [...Array(n).keys()].filter(i => !art.has(i));
+  const cleanRej = new Set(shuffle(clean.slice(), R).slice(0, 128));
+  let ai = 0, ri = 0; const dots = [];
+  for (let i = 0; i < n; i++) {
+    const isArt = art.has(i), rej = isArt || cleanRej.has(i);
+    const col = i % 30, row = Math.floor(i / 30);
+    const d = { sx: 175 + col * 17, sy: 330 + row * 17, art: isArt, rej, gy: lerp(380, 760, R()), delay: (col / 30) * .55 + R() * .25 };
+    if (rej) { d.ex = 1180 + (ri % 26) * 17; d.ey = 820 + Math.floor(ri / 26) * 17; ri++; }
+    else { d.ex = 1180 + (ai % 26) * 17; d.ey = 330 + Math.floor(ai / 26) * 17; ai++; }
+    dots.push(d);
+  }
+  return { dots, nAcc: ai, nRej: ri };
+})();
+scene({
+  id: 'gating', title: 'A wrong number is worse than no number', ev: ['b', 'Synthetic', 'model demo-iop-7d8b9861815b · held-out test partition'], tr: 'sample',
+  beats: [{ dur: 2.4, hold: 4 }, { dur: 5.5, hold: 3 }, { dur: 1.6, hold: 8 }],
+  notes: [
+    'Nine hundred held-out synthetic acquisitions from seventy-five test subjects. One hundred and sixty-five contain an artifact: misalignment, a blink, low or saturated signal, flicker, an expired calibration or an untrusted clock. Positions on the grid are illustrative; the counts are from the metrics file.',
+    'Every acquisition passes four layers of abstention: deterministic rules, a learned quality gate, an out-of-domain gate and an uncertainty gate on the conformal interval. Each rejection carries a named reason and produces no number.',
+    'Six hundred and seven are accepted, and none of them contains an artifact. The cost is that 128 clean acquisitions were also turned away. Without gating, the same model\'s error is 7.25 millimetres of mercury. With gating it is 1.84. That is the design principle: a wrong number is worse than no number.'],
+  html: `
+    <div class="eb" style="left:120px;top:100px" data-b="0">${L('IOP estimation stack')}</div>
+    <h2 class="hl" style="left:120px;top:146px;width:1700px;font-size:70px" data-b="0">${L('A wrong number is worse than no number.', .08)}</h2>
+    <div class="fd" data-b="2" style="position:absolute;left:1660px;top:330px;width:240px;--d:.1s"><div class="hl" style="position:relative;font-size:64px;color:#2b5cff">607</div><div class="small" style="position:relative;font-size:19px">accepted, with a number<br><b class="inkc" style="font-weight:600">0 artifacts</b> among them</div></div>
+    <div class="fd" data-b="2" style="position:absolute;left:1660px;top:812px;width:240px;--d:.25s"><div class="hl" style="position:relative;font-size:64px;color:#e5484d">293</div><div class="small" style="position:relative;font-size:19px">rejected with a reason,<br>no number. 128 were clean.</div></div>
+    <p class="small fd" data-b="2" style="left:175px;top:900px;width:900px;--d:.4s;color:#14161c;font-size:24px">Error without gating <b class="hotc">7.25 mmHg</b> → with gating <b class="blue">1.84 mmHg</b> <span style="color:#666d7c;font-size:18px">· test RMSE</span></p>`,
+  draw(g, s) {
+    const a = s.k(0), m = s.p[1] * s.def.beats[1].dur, c = s.k(2);
+    // gate lines
+    const ga = clamp(a * 2 - .6);
+    const gates = ['rules', 'quality', 'domain', 'uncertainty'];
+    gates.forEach((n, i) => {
+      const x = 820 + i * 70;
+      g.save(); g.globalAlpha = ga; g.strokeStyle = i === 0 ? C.ink : C.faint; g.lineWidth = 2; g.strokeStyle = C.ink;
+      g.beginPath(); g.moveTo(x, 360); g.lineTo(x, 790); g.stroke();
+      g.translate(x - 8, 350); g.rotate(-Math.PI / 2); T(g, n.toUpperCase(), 0, 0, { size: 14, ls: 1.5, color: C.ink });
+      g.restore();
+    });
+    T(g, '900 ACQUISITIONS · 75 SUBJECTS', 175, 306, { size: 15, ls: 1.4, color: C.ink, alpha: a });
+    T(g, '● artifact present · 165', 175, 885, { size: 15, color: C.hot, alpha: a * (1 - c) });
+    T(g, 'ACCEPTED', 1180, 306, { size: 15, ls: 1.4, color: C.sel, alpha: clamp(m - 2) });
+    T(g, 'REJECTED · REASON, NO NUMBER', 1180, 796, { size: 15, ls: 1.4, color: C.hot, alpha: clamp(m - 2) });
+    for (let i = 0; i < GATE.dots.length; i++) {
+      const d = GATE.dots[i];
+      const appear = clamp(a * 3 - (d.sy - 330) / 510 * 1.6 - (d.sx - 175) / 500 * .3);
+      if (appear <= 0) continue;
+      const u = clamp((m - d.delay * 4) / 1.6), e = E.io2(u);
+      let x, y;
+      if (u <= 0) { x = d.sx; y = d.sy; }
+      else {
+        // two-leg path through the gate band
+        const gx = d.rej ? 820 + (d.art ? (i % 3) : 1 + (i % 3)) * 70 : 1060, gy = d.gy;
+        if (e < .5) { const f = E.io2(e * 2); x = lerp(d.sx, gx, f); y = lerp(d.sy, gy, f); }
+        else { const f = E.io2((e - .5) * 2); x = lerp(gx, d.ex, f); y = lerp(gy, d.ey, f) - Math.sin(f * Math.PI) * (d.rej ? -40 : 60); }
+      }
+      const r = 5.6 * E.outBack(appear);
+      if (u > 0) { g.strokeStyle = C.hair; g.lineWidth = 1.2; g.beginPath(); g.arc(d.sx, d.sy, 5, 0, 7); g.stroke(); }
+      if (u >= 1 && d.rej) { g.strokeStyle = d.art ? C.hot : C.dim; g.lineWidth = 1.4; g.beginPath(); g.arc(x, y, Math.max(.1, r - .8), 0, 7); g.stroke(); }
+      else { g.fillStyle = d.art ? C.hot : (u >= 1 ? C.sel : '#3a3f4b'); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+    }
+    sel(g, 1170, 320, 26 * 17 + 4, 24 * 17 - 2, c, '0 artifacts accepted');
+  }
+});
+
+/* ================================================================== 8 · Model selection */
+scene({
+  id: 'models', title: 'Gating matters more than model size', ev: ['b', 'Synthetic', 'model card demo-iop-7d8b9861815b'], tr: 'focus',
+  beats: [{ dur: 2.2, hold: 5 }, { dur: 2.4, hold: 8 }],
+  notes: [
+    'Same model, same test data. Without gating, 7.25. With gating, 1.85 for the interpretable physics ridge on P1, P2, hysteresis and alignment, and 1.84 for the chosen model. Look how little the model choice moves the bar compared with the gating.',
+    'Here is the validation comparison, on a zoomed axis. The learned models, gradient boosting and a deep ensemble of 1D ResNets, only predict the residual over the physics ridge. The best improves it by 0.03 millimetres of mercury. The remaining error is information the signal does not carry, chiefly corneal thickness. That is why every candidate must beat the physics baseline to be chosen.'],
+  html: `
+    <div class="eb" style="left:120px;top:100px" data-b="0">${L('Model selection')}</div>
+    <h2 class="hl" style="left:120px;top:146px;width:1700px;font-size:70px" data-b="0">${L('Gating matters more than model size.', .08)}</h2>
+    <p class="sub fd" style="left:120px;top:870px;width:1700px;font-size:26px;--d:.5s" data-b="1">Learned models predict only the residual over a physics ridge. Their gain is <b>0.03 mmHg</b>. The rest is information the signal does not carry.</p>`,
+  draw(g, s) {
+    const a = s.k(0), z = s.k(1, 0, .7);
+    const X0 = 640, X1 = 1760;
+    // beat 0 bars: 0..8 mmHg
+    const A = [['No gating', 7.25, C.hot, 'test · all acquisitions'], ['Physics ridge, gated', 1.85, C.ink, 'test · accepted'], ['Ridge + 1D-ResNet residual, gated', 1.84, C.sel, 'test · accepted · chosen']];
+    const B = [['Physics ridge', 1.958, C.ink], ['Ridge + gradient boosting', 1.943, '#3a3f4b'], ['Ridge + 1D-ResNet ensemble', 1.930, C.sel], ['Stacked', 1.949, '#3a3f4b']];
+    const fa = 1 - z, fb = z;
+    if (fa > 0) {
+      g.save(); g.globalAlpha = fa;
+      const sx = v => lerp(X0, X1, v / 8);
+      g.strokeStyle = C.hair; g.lineWidth = 1;
+      for (let v = 0; v <= 8; v += 2) { g.beginPath(); g.moveTo(sx(v), 330); g.lineTo(sx(v), 760); g.stroke(); T(g, v + '', sx(v), 790, { size: 15, align: 'center' }); }
+      T(g, 'RMSE · mmHg', X1, 790, { size: 15, align: 'right', alpha: 0 });
+      T(g, 'RMSE, mmHg', X0, 822, { size: 15 });
+      A.forEach(([n, v, col, sub], i) => {
+        const y = 360 + i * 140, f = E.out5(clamp(a * 1.6 - i * .2));
+        T(g, n, X0 - 30, y + 30, { size: 24, w: 500, font: 'sans', color: C.ink, align: 'right' });
+        T(g, sub, X0 - 30, y + 58, { size: 14, align: 'right' });
+        g.fillStyle = col; g.fillRect(X0, y + 6, (sx(v) - X0) * f, 56);
+        T(g, (v * f).toFixed(2), X0 + (sx(v) - X0) * f + 14, y + 44, { size: 26, color: col, w: 500, alpha: clamp(f * 3) });
+      });
+      g.restore();
+    }
+    if (fb > 0) {
+      g.save(); g.globalAlpha = fb;
+      const lo = 1.90, hi = 1.97, sx = v => lerp(X0, X1, (v - lo) / (hi - lo));
+      g.strokeStyle = C.hair; g.lineWidth = 1;
+      for (let v = 1.90; v <= 1.9701; v += .01) { g.beginPath(); g.moveTo(sx(v), 330); g.lineTo(sx(v), 800); g.stroke(); T(g, v.toFixed(2), sx(v), 828, { size: 15, align: 'center' }); }
+      T(g, 'VALIDATION RMSE · ZOOMED AXIS FROM 1.90 MMHG', X0, 306, { size: 15, ls: 1.2, color: C.hot });
+      B.forEach(([n, v, col], i) => {
+        const y = 340 + i * 112, f = E.out5(clamp(s.k(1, 0, 1) * 1.6 - i * .15));
+        T(g, n, X0 - 30, y + 46, { size: 24, w: 500, font: 'sans', color: C.ink, align: 'right' });
+        g.fillStyle = col; g.fillRect(X0, y + 14, (sx(v) - X0) * f, 50);
+        T(g, (lo + (v - lo) * f).toFixed(3), X0 + (sx(v) - X0) * f + 14, y + 48, { size: 24, color: col, w: 500, alpha: clamp(f * 3) });
+      });
+      sel(g, sx(1.930) - 6, 340 + 2 * 112 + 6, sx(1.958) - sx(1.930) + 12, 66, s.k(1, .6, 1), 'Δ 0.028 mmHg');
+      g.restore();
+    }
+  }
+});
+
+/* ================================================================== 9 · Corneal thickness */
+scene({
+  id: 'cornea', title: 'The signal cannot see corneal thickness', ev: ['b', 'Synthetic', 'subgroup bias · test and simulated external device'], tr: 'pulse',
+  beats: [{ dur: 2.4, hold: 5 }, { dur: 2, hold: 8 }],
+  notes: [
+    'Split the accepted test readings by central corneal thickness. Thin corneas read low by about one millimetre of mercury, thick corneas read high by about 1.3. The home signals carry no thickness measurement, so the model cannot remove this. Other non-contact tonometers show the same kind of bias.',
+    'On the simulated external device, the thin-cornea bias grows to nearly two. This is a synthetic result from assumed physics, but it frames the most important clinical question for the ophthalmology partner: how the care plan should handle corneal thickness.'],
+  html: `
+    <div class="eb" style="left:120px;top:100px" data-b="0">${L('Known limit')}</div>
+    <h2 class="hl" style="left:120px;top:146px;width:1700px;font-size:70px" data-b="0">${L('The signal cannot see corneal thickness.', .08)}</h2>
+    <p class="sub" style="left:120px;top:300px;width:1300px;font-size:27px" data-b="0">${L('Thin corneas read low and thick corneas read high, as in other non-contact tonometers.', .25)}</p>`,
+  draw(g, s) {
+    const a = s.k(0), b = s.k(1);
+    const groups = [['Thin cornea', 'CCT low', 16, -1.07, -1.86], ['Typical', 'CCT mid', 24, -0.50, 0.15], ['Thick cornea', 'CCT high', 34, 1.26, 1.34]];
+    const zy = 780, sc = 90; // px per mmHg
+    g.save(); g.globalAlpha = a;
+    for (let v = -2; v <= 2; v++) { g.strokeStyle = v === 0 ? C.ink : C.hair; g.lineWidth = v === 0 ? 1.5 : 1; g.beginPath(); g.moveTo(300, zy - v * sc); g.lineTo(1800, zy - v * sc); g.stroke(); T(g, (v > 0 ? '+' : '') + v, 280, zy - v * sc + 5, { size: 15, align: 'right' }); }
+    T(g, 'BIAS, mmHg', 280, zy - 2 * sc - 34, { size: 14, ls: 1.2, align: 'right' });
+    g.restore();
+    T(g, '■ TEST PARTITION', 1800, 322, { size: 15, ls: 1.2, color: C.sel, align: 'right', alpha: a });
+    T(g, '□ SIMULATED EXTERNAL DEVICE', 1800, 350, { size: 15, ls: 1.2, color: C.ink, align: 'right', alpha: b });
+    groups.forEach(([n, sub, th, bt, be], i) => {
+      const cx = 600 + i * 450, ap = clamp(a * 2 - i * .25);
+      if (ap <= 0) return;
+      g.save(); g.globalAlpha = ap;
+      const cy = 392, R = 140, a0 = Math.PI * 1.22, a1 = Math.PI * 1.78;
+      g.fillStyle = '#e3e9ff'; g.strokeStyle = C.ink; g.lineWidth = 1.6;
+      g.beginPath(); g.arc(cx, cy + R, R, a0, a1); g.arc(cx, cy + R, R - th, a1, a0, true); g.closePath(); g.fill(); g.stroke();
+      T(g, n, cx, cy + 96, { size: 24, w: 600, font: 'sans', color: C.ink, align: 'center' });
+      T(g, sub, cx, cy + 122, { size: 15, align: 'center' });
+      const bw = 64, f1 = E.out5(clamp(a * 1.8 - .3 - i * .2)), f2 = E.out5(b);
+      const ox = lerp(-bw / 2, -bw - 6, E.io3(b));
+      const h1 = bt * sc * f1;
+      g.fillStyle = C.sel; g.fillRect(cx + ox, zy - Math.max(h1, 0), bw, Math.abs(h1));
+      T(g, (bt > 0 ? '+' : '') + bt.toFixed(2), cx + ox + bw / 2, bt > 0 ? zy - h1 - 12 : zy - h1 + 28, { size: 19, align: 'center', color: C.sel, alpha: clamp(f1 * 3) });
+      if (b > 0) {
+        const h2 = be * sc * f2; g.strokeStyle = C.ink; g.lineWidth = 2;
+        g.strokeRect(cx + 6, zy - Math.max(h2, 0), bw, Math.abs(h2) || 1);
+        T(g, (be > 0 ? '+' : '') + be.toFixed(2), cx + 6 + bw / 2, be > 0 ? zy - h2 - 12 : zy - h2 + 28, { size: 19, align: 'center', color: C.ink, alpha: clamp(f2 * 3) });
+      }
+      g.restore();
+    });
+  }
+});
+
+/* ================================================================== 10 · Results */
+scene({
+  id: 'results', title: 'Held-out results', ev: ['b', 'Synthetic', 'descriptive statistics · not an agreement claim'], tr: 'slit',
+  beats: [{ dur: 2.6, hold: 6 }, { dur: 2.2, hold: 8 }],
+  notes: [
+    'The held-out synthetic results, on the test partition and on an external partition that simulates a shifted production lot. On the shifted device, fewer acquisitions are accepted, 46 percent instead of 67, and the gate does its job: error rises only from 1.84 to 2.07, and no artifact gets through. Session yield, the share of sessions with at least one accepted reading, is reported next to accuracy because a failed home session has a cost.',
+    'Every accepted reading carries a split-conformal interval calibrated on 75 separate subjects, targeting 90 percent coverage. It achieves about 93 percent on both partitions. The limits of agreement are about plus or minus 3.6 millimetres of mercury on test and about 4 on the external device. These are descriptive statistics on simulated data, not an agreement claim against an approved criterion.'],
+  html: `
+    <div class="eb" style="left:120px;top:100px" data-b="0">${L('Held-out results')}</div>
+    <h2 class="hl" style="left:120px;top:146px;width:1700px;font-size:70px" data-b="0">${L('Each reading comes with its interval.', .08)}</h2>
+    <table class="tbl" data-b="0">
+      <thead><tr style="--d:.2s"><th></th><th>Test<br>900 acq · 75 subj</th><th>External device<br>1,200 acq · 100 subj</th></tr></thead>
+      <tbody>
+        <tr style="--d:.3s"><td>Accepted</td><td class="blue"><span class="cnt" data-v="67.4">0</span>%</td><td><span class="cnt" data-v="46.3">0</span>%</td></tr>
+        <tr style="--d:.4s"><td>Session yield<small>sessions with ≥1 reading</small></td><td class="blue"><span class="cnt" data-v="95.7">0</span>%</td><td><span class="cnt" data-v="79.0">0</span>%</td></tr>
+        <tr style="--d:.5s"><td>RMSE, mmHg<small>95% CI, subject bootstrap</small></td><td class="blue"><span class="cnt" data-v="1.84" data-dp="2">0</span><small>1.67 – 1.99</small></td><td><span class="cnt" data-v="2.07" data-dp="2">0</span><small>1.82 – 2.35</small></td></tr>
+        <tr style="--d:.6s"><td>Interval coverage<small>target 90%</small></td><td class="blue"><span class="cnt" data-v="92.9">0</span>%</td><td><span class="cnt" data-v="93.5">0</span>%</td></tr>
+        <tr style="--d:.7s"><td>Artifacts accepted</td><td class="blue">0.0%</td><td>0.0%</td></tr>
+      </tbody>
+    </table>`,
+  draw(g, s) {
+    const a = s.k(0, .1, 1, E.out3);
+    if (!this.cnts) this.cnts = $$('.cnt', this.el);
+    for (const el of this.cnts) { const v = +el.dataset.v, dp = +(el.dataset.dp || 1); el.textContent = (v * a).toFixed(dp); }
+    const b = s.k(1);
+    if (b <= 0) return;
+    const X0 = 1120, X1 = 1800, lo = -6, hi = 6, sx = v => lerp(X0, X1, (v - lo) / (hi - lo));
+    g.save(); g.globalAlpha = b;
+    T(g, 'LIMITS OF AGREEMENT · mmHg', X0, 360, { size: 15, ls: 1.2, color: C.ink });
+    g.strokeStyle = C.hair; g.lineWidth = 1;
+    for (let v = lo; v <= hi; v += 2) { g.beginPath(); g.moveTo(sx(v), 390); g.lineTo(sx(v), 640); g.stroke(); T(g, (v > 0 ? '+' : '') + v, sx(v), 668, { size: 15, align: 'center' }); }
+    g.strokeStyle = C.ink; g.beginPath(); g.moveTo(sx(0), 384); g.lineTo(sx(0), 646); g.stroke();
+    const rows = [['test', -3.64, 3.60, -0.02, C.sel], ['external device', -3.98, 4.16, 0.09, C.ink]];
+    rows.forEach(([n, l, u, bias, col], i) => {
+      const y = 450 + i * 110, f = E.io3(clamp(b * 1.6 - i * .3));
+      T(g, n, X0, y - 22, { size: 16, color: col });
+      g.fillStyle = col === C.sel ? 'rgba(43,92,255,.14)' : 'rgba(20,22,28,.08)';
+      const c0 = sx(bias), L0 = lerp(c0, sx(l), f), U0 = lerp(c0, sx(u), f);
+      g.fillRect(L0, y - 6, U0 - L0, 36);
+      g.strokeStyle = col; g.lineWidth = 2.4; g.beginPath(); g.moveTo(L0, y - 10); g.lineTo(L0, y + 34); g.moveTo(U0, y - 10); g.lineTo(U0, y + 34); g.stroke();
+      glowDot(g, c0, y + 12, 6, col === C.sel ? '#2b5cff' : '#14161c', 1);
+      T(g, l.toFixed(2), L0 - 10, y + 18, { size: 16, align: 'right', color: col, alpha: clamp(f * 2 - 1) });
+      T(g, '+' + u.toFixed(2), U0 + 10, y + 18, { size: 16, color: col, alpha: clamp(f * 2 - 1) });
+    });
+    T(g, 'Normalised split-conformal intervals, calibrated on 75 separate subjects', X0, 730, { size: 17, font: 'sans', w: 400, color: C.dim });
+    T(g, '(one acquisition each). Median width 7.3 mmHg; wider than 10 is refused.', X0, 756, { size: 17, font: 'sans', w: 400, color: C.dim });
+    g.restore();
+  }
+});
+
+/* ================================================================== 11 · Runtime */
+const MODEL_ID = 'demo-iop-7d8b9861815b';
+scene({
+  id: 'runtime', title: 'The model is a file you can verify', ev: ['b', 'Synthetic', 'bundles marked synthetic and non-clinical'], tr: 'aperture',
+  beats: [{ dur: 2, hold: 4 }, { dur: 3.2, hold: 4 }, { dur: 1.4, hold: 7 }],
+  notes: [
+    'The estimator ships as a bundle. A manifest, tree models exported to flat JSON, and the CNN ensemble exported to NPZ arrays with batch normalisation folded in. Only JSON and NPZ parts are allowed.',
+    'Every part is hashed, and the bundle is identified by its content hash. That is the model ID on every reading. Change one weight and you get a different model.',
+    'Inference needs only numpy and scipy, so it runs on a gateway or device host. Pickle is never written or read. Training asserts that the portable runtime reproduces the training model exactly: the measured difference is zero. And the loader refuses any bundle that is not marked synthetic and non-clinical.'],
+  html: `
+    <div class="eb" style="left:120px;top:100px" data-b="0">${L('Runtime and provenance')}</div>
+    <h2 class="hl" style="left:120px;top:146px;width:760px;font-size:70px" data-b="0">${L('The model is a file', .08)}${L('you can verify.', .14)}</h2>
+    <div class="cards" data-b="2" style="left:120px;top:420px;width:640px;grid-template-columns:1fr 1fr">
+      <div class="card fd" style="--d:.05s"><h4>numpy + scipy</h4><p>The only inference dependencies.</p></div>
+      <div class="card fd" style="--d:.15s"><h4>No pickle</h4><p>Never written, never read.</p></div>
+      <div class="card fd" style="--d:.25s"><h4>0.0e+00 mmHg</h4><p>Difference between training and portable runtime.</p></div>
+      <div class="card fd" style="--d:.35s"><h4>Synthetic only</h4><p>The loader refuses any bundle not marked non-clinical.</p></div>
+    </div>`,
+  init() { this.R = rng(77); this.hex = []; },
+  draw(g, s) {
+    const a = s.k(0), b = s.k(1), c = s.k(2);
+    const files = [['bundle.json', 'manifest · part hashes'], ['*.json parts', 'tree models · flat JSON'], ['*.npz parts', '1D-ResNet ensemble · BN folded']];
+    const fx = 900, hx = 1580, hy = 560;
+    files.forEach(([n, sub], i) => {
+      const y = 380 + i * 150, ap = E.out5(clamp(a * 2 - i * .25));
+      if (ap <= 0) return;
+      g.save(); g.globalAlpha = ap; g.translate(lerp(-40, 0, ap), 0);
+      g.fillStyle = C.paper; rr(g, fx, y, 330, 96, 6); g.fill(); g.strokeStyle = C.ink; g.lineWidth = 1.6; rr(g, fx, y, 330, 96, 6); g.stroke();
+      // folded corner
+      g.beginPath(); g.moveTo(fx + 300, y); g.lineTo(fx + 330, y + 30); g.lineTo(fx + 300, y + 30); g.closePath(); g.fillStyle = C.hair; g.fill(); g.stroke();
+      T(g, n, fx + 22, y + 42, { size: 22, color: C.ink, w: 500 });
+      T(g, sub, fx + 22, y + 72, { size: 15 });
+      g.restore();
+      if (b > 0) { g.save(); g.strokeStyle = C.faint; g.lineWidth = 1.4; seg(g, [[fx + 330, y + 48], [fx + 420, y + 48], [hx - 90, hy]], E.io3(clamp(b * 3 - i * .2))); g.restore(); }
+    });
+    // hex characters streaming into the hash
+    if (b > 0 && b < 1 && s.dt > 0) for (let k = 0; k < 3; k++) { const i = Math.floor(this.R() * 3); this.hex.push({ i, u: 0, ch: '0123456789abcdef'[Math.floor(this.R() * 16)], sp: .5 + this.R() * .6 }); }
+    g.font = `500 17px ${MONO}`; g.textAlign = 'center';
+    for (const h of this.hex) {
+      h.u += s.dt * h.sp; const y0 = 380 + h.i * 150 + 48, p0 = [fx + 330, y0], p1 = [fx + 420, y0], p2 = [hx - 90, hy];
+      const u = E.io2(clamp(h.u)), x = u < .3 ? lerp(p0[0], p1[0], u / .3) : lerp(p1[0], p2[0], (u - .3) / .7), y = u < .3 ? y0 : lerp(p1[1], p2[1], (u - .3) / .7);
+      g.fillStyle = C.sel; g.globalAlpha = 1 - u * .6; g.fillText(h.ch, x, y - 6);
+    }
+    g.globalAlpha = 1; g.textAlign = 'left';
+    this.hex = this.hex.filter(h => h.u < 1);
+    if (b > 0) {
+      const e = E.outBack(clamp(b * 2));
+      g.save(); g.translate(hx, hy); g.scale(e, e);
+      g.fillStyle = C.ink; g.beginPath(); g.arc(0, 0, 86, 0, 7); g.fill();
+      g.strokeStyle = C.sel; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 98, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(b * 1.2)); g.stroke();
+      T(g, 'SHA-256', 0, 7, { size: 20, align: 'center', color: '#fff', w: 600 });
+      g.restore();
+      // model id resolving
+      const rv = clamp((b - .45) / .5), shown = Math.floor(rv * MODEL_ID.length);
+      let str = '';
+      for (let i = 0; i < MODEL_ID.length; i++) str += i < shown ? MODEL_ID[i] : (rv > 0 ? '0123456789abcdef'[(Math.floor(s.t * 30) + i * 7) % 16] : ' ');
+      T(g, 'MODEL ID = CONTENT HASH', hx, hy + 150, { size: 15, ls: 1.4, align: 'center', alpha: clamp(rv * 3) });
+      T(g, str, hx, hy + 196, { size: 34, align: 'center', color: C.ink, w: 500, alpha: clamp(rv * 3) });
+      g.font = `500 34px ${MONO}`; const iw = g.measureText(MODEL_ID).width + 28; sel(g, hx - iw / 2, hy + 164, iw, 46, clamp((b - .95) * 20), 'on every reading', C.sel, true);
+    }
+  }
+});
+
+/* ================================================================== 12 · Retinal research */
+scene({
+  id: 'retinal', title: 'A separate research track', ev: ['r', 'Research', 'LAG public dataset · single source · internal test'], tr: 'ripple',
+  beats: [{ dur: 3, hold: 4 }, { dur: 1.6, hold: 6 }, { dur: 2, hold: 8 }],
+  notes: [
+    'Separately from pressure, the project has a retinal image research track. An EfficientNet-B0, trained locally on the public LAG fundus dataset, with thresholds frozen on validation. Each dot is one of the 728 held-out test images, sorted by truth: 471 without glaucoma, 257 labelled suspicious glaucoma.',
+    'On that internal test set: AUROC 0.991, sensitivity 95.7 percent and specificity 94.9 percent at the frozen threshold. 24 false positives and 11 missed.',
+    'Now the honest part. On 183 differently framed optic-disc crops, the same model scores 0.59, close to chance. The result is single-source and internal; fellow-eye leakage cannot be excluded without patient IDs. LAG is academic-use only, so this model cannot go into the product. And it is not linked to pressure estimation.'],
+  html: `
+    <div class="eb" style="left:120px;top:100px" data-b="0">${L('Retinal research track')}</div>
+    <h2 class="hl" style="left:120px;top:146px;width:820px;font-size:70px" data-b="0">${L('A separate question,', .08)}${L('kept separate.', .14)}</h2>
+    <p class="sub" style="left:120px;top:350px;width:820px;font-size:26px" data-b="0">${L('EfficientNet-B0 on the public LAG fundus dataset.', .3)}${L('728 held-out test images, threshold frozen on validation.', .36)}</p>
+    <div data-b="1" class="xo" data-x="2">
+      <div class="fd" data-b="1" style="position:absolute;left:120px;top:500px;--d:.05s"><div class="hl" style="position:relative;font-size:120px">0.991</div><div class="small" style="position:relative">AUROC · 95% CI 0.986 – 0.996</div></div>
+      <div class="fd" data-b="1" style="position:absolute;left:120px;top:730px;--d:.2s"><div class="hl" style="position:relative;font-size:56px">95.7%</div><div class="small" style="position:relative">sensitivity</div></div>
+      <div class="fd" data-b="1" style="position:absolute;left:440px;top:730px;--d:.3s"><div class="hl" style="position:relative;font-size:56px">94.9%</div><div class="small" style="position:relative">specificity</div></div>
+    </div>
+    <div class="fd" data-b="2" style="position:absolute;left:120px;top:500px;width:820px;--d:.1s"><div class="hl" style="position:relative;font-size:120px;color:#e5484d">0.59</div><div class="small" style="position:relative;width:760px">AUROC on 183 differently framed optic-disc crops: close to chance. The demo supports full-field photographs only.</div></div>
+    <p class="small fd" data-b="2" style="left:120px;top:800px;width:780px;--d:.35s;color:#14161c">Academic-use data, so it cannot go into the product. Not linked to pressure estimation. Not a diagnosis.</p>`,
+  draw(g, s) {
+    const a = s.k(0), b = s.k(1), c = s.k(2);
+    const x0 = 1130, y0 = 290, px = 22, cols = 28;
+    // order: TN 447, FP 24 | FN 11, TP 246
+    const kind = i => i < 447 ? 0 : i < 471 ? 1 : i < 482 ? 2 : 3;
+    const cols4 = ['#c3cde8', C.hot, C.hot, C.sel];
+    for (let i = 0; i < 728; i++) {
+      const col = i % cols, row = Math.floor(i / cols), x = x0 + col * px, y = y0 + row * px;
+      const ap = clamp(a * 2.2 - row / 26 * 1.2);
+      if (ap <= 0) continue;
+      const k = kind(i), r = 7.2 * E.outBack(ap);
+      g.save(); g.globalAlpha = lerp(1, .18, c);
+      if (k === 1) { g.strokeStyle = C.hot; g.lineWidth = 2; g.beginPath(); g.arc(x, y, Math.max(.1, r - 1), 0, 7); g.stroke(); }
+      else { g.fillStyle = cols4[k]; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+      g.restore();
+    }
+    const la = clamp(a * 2 - 1) * (1 - c);
+    const ly = y0 + 26 * px + 18;
+    T(g, '● correct, no glaucoma 447', x0 - 7, ly, { size: 15, color: '#8e9bc4', alpha: la });
+    T(g, '○ false alarm 24', x0 + 262, ly, { size: 15, color: C.hot, alpha: la });
+    T(g, '● missed 11', x0 + 420, ly, { size: 15, color: C.hot, alpha: la });
+    T(g, '● correct, suspicious glaucoma 246', x0 - 7, ly + 28, { size: 15, color: C.sel, alpha: la });
+    sel(g, x0 - 12, y0 + 16 * px - 12, 23 * px + 2, px + 2, b * (1 - c), '24 false alarms', C.hot);
+    // 183 crops: a looser, gray cloud in beat 2
+    if (c > 0) {
+      const R = rng(183);
+      for (let i = 0; i < 183; i++) {
+        const an = R() * 7, rad = Math.sqrt(R()) * 220, x = x0 + 300 + Math.cos(an) * rad, y = y0 + 280 + Math.sin(an) * rad * .9;
+        const ap = clamp(c * 2 - i / 183);
+        g.fillStyle = R() < .5 ? C.dim : C.faint; g.globalAlpha = ap; g.beginPath(); g.arc(x, y, 6 * E.outBack(ap), 0, 7); g.fill();
+      }
+      g.globalAlpha = 1;
+      T(g, '183 OPTIC-DISC CROPS · DIFFERENT FRAMING', x0 + 300, y0 + 600, { size: 15, ls: 1.2, align: 'center', color: C.ink, alpha: c });
+    }
+  }
+});
+
+/* ================================================================== 13 · Evidence */
+scene({
+  id: 'evidence', title: 'What is real today', ev: null, tr: 'blink',
+  beats: [{ dur: 3, hold: 9 }],
+  notes: ['The repository labels every claim with an evidence level. Three are lit today. Supplied: the team deck, notebooks, drawings and recovered software. Proposed: the architecture, the home workflow and the firmware state model. Synthetic: the simulator, the IOP stack and its held-out synthetic results. Bench, clinical and released are dark. No model-eye recording, no AirTon study and no device release exist yet. Software verified on simulated data proves the software, not the physics.'],
+  html: `
+    <div class="eb" style="left:120px;top:100px" data-b="0">${L('Evidence')}</div>
+    <h2 class="hl" style="left:120px;top:146px;width:1700px;font-size:70px" data-b="0">${L('What is real today.', .08)}</h2>
+    <div class="lamps" data-b="0">
+      <div class="fd" style="--d:.5s"><h4>Supplied</h4><p>Team deck, notebooks, drawings, recovered software</p></div>
+      <div class="fd" style="--d:.7s"><h4>Proposed</h4><p>Architecture, home workflow, firmware state model</p></div>
+      <div class="fd" style="--d:.9s"><h4>Synthetic</h4><p>Simulator, IOP stack, held-out synthetic results</p></div>
+      <div class="fd" style="--d:1.1s"><h4 style="color:#666d7c">Bench</h4><p>No model-eye recordings yet</p></div>
+      <div class="fd" style="--d:1.3s"><h4 style="color:#666d7c">Clinical</h4><p>No AirTon study yet</p></div>
+      <div class="fd" style="--d:1.5s"><h4 style="color:#666d7c">Released</h4><p>No device release</p></div>
+    </div>`,
+  draw(g, s) {
+    const cw = (1680 - 5 * 24) / 6;
+    for (let i = 0; i < 6; i++) {
+      const cx = 120 + cw / 2 + i * (cw + 24), cy = 520, ap = clamp(s.p[0] * 3 - i * .32);
+      if (ap <= 0) continue;
+      const lit = i < 3;
+      g.save(); g.globalAlpha = clamp(ap * 2);
+      if (lit) {
+        const fl = E.out3(ap) * (.9 + .1 * Math.sin(s.t * 2 + i));
+        const gr = g.createRadialGradient(cx, cy, 0, cx, cy, 150);
+        gr.addColorStop(0, `rgba(43,92,255,${.35 * fl})`); gr.addColorStop(1, 'rgba(43,92,255,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, 150, 0, 7); g.fill();
+        g.fillStyle = C.sel; g.beginPath(); g.arc(cx, cy, 44 * E.outBack(ap), 0, 7); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(cx - 13, cy - 14, 10, 0, 7); g.fill();
+      } else {
+        g.strokeStyle = C.faint; g.lineWidth = 2; g.setLineDash([5, 6]); g.beginPath(); g.arc(cx, cy, 44, 0, 7); g.stroke(); g.setLineDash([]);
+      }
+      g.restore();
+      if (i < 5) { g.strokeStyle = C.hair; g.lineWidth = 2; g.beginPath(); g.moveTo(cx + 60, cy); g.lineTo(cx + cw + 24 - 60, cy); g.stroke(); }
+    }
+    sel(g, 120 + 3 * (cw + 24) + 12, 438, cw - 24, 164, clamp((s.t - 3.4) / .6), 'next gate', C.hot);
+  }
+});
+
+/* ================================================================== 14 · Roadmap and needs */
+const STG = [['0', 'Reconcile the baseline'], ['1', 'Observe the signal'], ['2', 'Bench prototype'], ['3', 'Study preparation'], ['4', 'Paired data & home usability'], ['5', 'Connected home pathway'], ['6', 'Bilateral or retinal expansion'], ['7', 'Release & surveillance']];
+scene({
+  id: 'next', title: 'The software is ready for a real signal', ev: ['o', 'Proposed', 'roadmap and backlog'], tr: 'sample',
+  beats: [{ dur: 2.6, hold: 5 }, { dur: 1.6, hold: 9 }],
+  notes: [
+    'The roadmap has eight stages, and every exit is an evidence gate, not a date. The next gate is stage one: observe the signal. Compare reflection, imaging and interference detection on shared fixtures, and decide whether the optical path sees a repeatable event at a known model-eye pressure.',
+    'Four things unlock it. An optics and biomedical reviewer to approve the signal definition and the light-hazard approach. A model-eye bench with traceable reference pressure and synchronised raw recordings. An ophthalmology partner to review the home scope, the abstention settings and the corneal-thickness question. And dated supplier quotes for a real cost model. The software was built so bench data can be used without redesign. It needs a real signal.'],
+  html: `
+    <div class="eb" style="left:120px;top:100px" data-b="0">${L('Next')}</div>
+    <h2 class="hl" style="left:120px;top:146px;width:1700px;font-size:70px" data-b="0">${L('The software is ready for a real signal.', .08)}</h2>
+    <div class="stages" data-b="0">${STG.map(([n, t], i) => `<div class="fd${i === 1 ? ' nx' : ''}" style="--d:${.3 + i * .08}s"><b>STAGE ${n}</b>${t}</div>`).join('')}</div>
+    <div class="cards" data-b="1" style="left:120px;top:690px;width:1680px;grid-template-columns:repeat(4,1fr);gap:32px">
+      <div class="card fd" style="--d:.05s"><h4>Optics & biomedical review</h4><p>Signal definition, timing budget, light-hazard approach.</p><code>AT-003 · AT-004</code></div>
+      <div class="card fd" style="--d:.15s"><h4>A model-eye bench</h4><p>Traceable reference pressure, synchronised raw recordings, every failure kept.</p><code>AT-005 · AT-007 · AT-021</code></div>
+      <div class="card fd" style="--d:.25s"><h4>An ophthalmology partner</h4><p>Home scope, eligibility, abstention settings, corneal thickness.</p><code>AT-002 · AT-022 · AT-023</code></div>
+      <div class="card fd" style="--d:.35s"><h4>Quotes & a cost model</h4><p>Dated supplier quotes; recurring cost, yield and service.</p><code>AT-006 · AT-019</code></div>
+    </div>`,
+  draw(g, s) {
+    const a = s.k(0), cw = 1720 / 8, y = 410;
+    g.save(); g.strokeStyle = C.ink; g.lineWidth = 2;
+    seg(g, [[100 + cw / 2, y], [100 + cw * 7.5, y]], E.io3(a));
+    for (let i = 0; i < 8; i++) {
+      const x = 100 + cw / 2 + i * cw, ap = clamp(a * 2.5 - i * .18);
+      if (ap <= 0) continue;
+      const e = E.outBack(ap);
+      g.fillStyle = i === 1 ? C.sel : C.paper; g.strokeStyle = i === 1 ? C.sel : C.ink; g.lineWidth = 2;
+      g.beginPath(); g.arc(x, y, 13 * e, 0, 7); g.fill(); g.stroke();
+    }
+    g.restore();
+    const x1 = 100 + cw * 1.5;
+    if (a > .6) { const pulse = (s.t % 2) / 2; g.strokeStyle = C.sel; g.globalAlpha = 1 - pulse; g.lineWidth = 2; g.beginPath(); g.arc(x1, y, 13 + pulse * 40, 0, 7); g.stroke(); g.globalAlpha = 1; }
+    sel(g, x1 - cw / 2 + 6, y - 40, cw - 12, 175, clamp(a * 2 - 1.2), 'next gate');
+  }
+});
+
+/* ================================================================== 15 · Close */
+scene({
+  id: 'close', title: 'Thank you', ev: null, tr: 'blink', quiet: true,
+  beats: [{ dur: 2.4, hold: 12 }],
+  notes: ['One sentence to leave the room with: a wrong number is worse than no number. It runs from the firmware interlocks to the abstention gates to the way this deck labels its own evidence. Thank you to our guide, Dr. J. Thamil Selvi. Questions are welcome.'],
+  html: `
+    <h2 class="hl" style="left:0;top:690px;width:1920px;text-align:center;font-size:76px" data-b="0">${L('A wrong number is worse than no number.', .6)}</h2>
+    <p class="sub" style="left:0;top:800px;width:1920px;text-align:center;color:#14161c;font-size:34px" data-b="0">${L('Thank you. Questions are welcome.', .85)}</p>
+    <p class="small" style="left:0;top:900px;width:1920px;text-align:center;font-size:20px" data-b="0">${L('Team AirTon · Saravanan R K · Vasanth K · Aravindselvan C · Guided by Dr. J. Thamil Selvi', 1.05)}${L('Sources: AirTon repository v0.3 · synthetic results are engineering artifacts, not clinical evidence', 1.15)}</p>`,
+  draw(g, s) {
+    const cx = 960, cy = 370, R = 190, a = E.out5(clamp(s.t / 2));
+    // blink cycle
+    const bt = (s.t + 1.2) % 5.5, bl = bt < .32 ? Math.sin(bt / .32 * Math.PI) : 0;
+    const open = (1 - bl) * a;
+    const RX = 470, RY = 250 * open;
+    const almond = () => { g.beginPath(); g.moveTo(cx - RX, cy); g.bezierCurveTo(cx - RX * .45, cy - RY * 1.25, cx + RX * .45, cy - RY * 1.25, cx + RX, cy); g.bezierCurveTo(cx + RX * .45, cy + RY * 1.1, cx - RX * .45, cy + RY * 1.1, cx - RX, cy); g.closePath(); };
+    g.save(); almond();
+    g.save(); g.clip();
+    g.fillStyle = '#f6f7fa'; g.fillRect(cx - RX, cy - 300, RX * 2, 600);
+    drawIris(g, cx, cy, R, s.t, { flash: 0 });
+    g.restore();
+    almond(); g.strokeStyle = C.ink; g.lineWidth = 3; g.stroke();
+    // lashes on the upper lid
+    g.lineWidth = 2; g.lineCap = 'round';
+    for (let i = 1; i < 14; i++) {
+      const u = i / 14, x = (1 - u) ** 3 * (cx - RX) + 3 * (1 - u) ** 2 * u * (cx - RX * .45) + 3 * (1 - u) * u * u * (cx + RX * .45) + u ** 3 * (cx + RX);
+      const y = (1 - u) ** 3 * cy + 3 * (1 - u) ** 2 * u * (cy - RY * 1.25) + 3 * (1 - u) * u * u * (cy - RY * 1.25) + u ** 3 * cy;
+      const an = -Math.PI / 2 + (u - .5) * 1.3, len = 26 * Math.sin(u * Math.PI) * (.4 + .6 * open);
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(an) * len, y + Math.sin(an) * len - 4); g.stroke();
+    }
+    g.restore();
+  }
+});
+
+/* =====================================================================================
+   Engine
+   ===================================================================================== */
+const frame = $('#frame'), ov = $('#ov'), og = ov.getContext('2d'), ui = $('#ui');
+let K = 1, DPR = 1;
+const ST = { i: -1, trans: null, auto: false, blank: 0, notes: false, over: false, help: false };
+SC.forEach((d, i) => {
+  const el = document.createElement('section');
+  el.className = 'scene'; el.hidden = true; el.setAttribute('aria-label', d.title);
+  el.innerHTML = `<canvas></canvas><div class="dom">${d.html || ''}</div>`;
+  frame.insertBefore(el, ov);
+  d.i = i; d.el = el; d.cv = el.querySelector('canvas'); d.g = d.cv.getContext('2d');
+  d.bEls = $$('[data-b],[data-x]', el);
+  const n = d.beats.length;
+  d.s = {
+    def: d, t: 0, dt: 0, beat: 0, p: new Array(n).fill(0), since0: new Array(n).fill(0),
+    k(b, a0 = 0, a1 = 1, e = E.io3) { return e(clamp((this.p[b] - a0) / Math.max(1e-4, a1 - a0))); },
+    since(b) { return this.since0[b]; },
+  };
+  d.init && d.init.call(d);
+});
+function sizeCanvas(cv, g) {
+  const w = Math.max(2, Math.round(W * K * DPR)), h = Math.max(2, Math.round(H * K * DPR));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+}
+function resize() {
+  const vw = innerWidth, vh = innerHeight;
+  K = Math.min(vw / W, vh / H);
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  if (W * K * DPR * H * K * DPR > 3840 * 2160) DPR = Math.sqrt(3840 * 2160 / (W * K * H * K));
+  frame.style.transform = `translate(${(vw - W * K) / 2}px, ${(vh - H * K) / 2}px) scale(${K})`;
+  sizeCanvas(ov);
+  SC.forEach(d => { if (!d.el.hidden) sizeCanvas(d.cv); });
+}
+addEventListener('resize', resize);
+
+function sync(d) {
+  const live = d.live, b = d.s.beat;
+  for (const el of d.bEls) {
+    if (el.dataset.b !== undefined) el.classList.toggle('on', live && b >= +el.dataset.b);
+    if (el.dataset.x !== undefined) el.classList.toggle('off', b >= +el.dataset.x);
+  }
+}
+function show(d) { d.el.hidden = false; sizeCanvas(d.cv); }
+function hide(d) { d.el.hidden = true; d.live = false; sync(d); d.el.style.cssText = ''; d.cv.width = 2; d.cv.height = 2; d.leave && d.leave.call(d); }
+function reset(d, beat) {
+  const s = d.s; s.t = 0; s.beat = beat;
+  for (let i = 0; i < s.p.length; i++) { s.p[i] = i < beat ? 1 : 0; s.since0[i] = i < beat ? 30 : 0; }
+  if (beat) s.p[beat] = 1, s.since0[beat] = 30;
+  d.enter && d.enter.call(d);
+}
+const TDUR = { fade: .7, blink: 1.25, aperture: 1.35, slit: 1.2, pulse: 1.3, sample: 1.35, ripple: 1.3, focus: 1.0 };
+function go(j, o = {}) {
+  if (j < 0 || j >= SC.length || j === ST.i) return;
+  if (ST.trans) endTrans();
+  const to = SC[j], from = SC[ST.i];
+  reset(to, o.beat || 0);
+  show(to);
+  if (!from) { to.live = true; sync(to); ST.i = j; hud(); return; }
+  let name = o.reverse ? SC[ST.i].tr : to.tr; if (REDUCE || o.instant) name = 'fade';
+  ST.trans = { from, to, name, t: 0, dur: (TDUR[name] || .8) * (REDUCE ? .5 : 1) * (o.reverse ? .8 : 1), p: 0, swapped: false };
+  from.el.style.zIndex = 1; to.el.style.zIndex = 2;
+  if (!['blink', 'aperture'].includes(name)) { to.live = true; sync(to); } else to.el.style.visibility = 'hidden';
+  ST.i = j; hud();
+}
+function endTrans() {
+  const T0 = ST.trans; if (!T0) return;
+  hide(T0.from);
+  T0.to.el.style.cssText = ''; if (!T0.to.live) { T0.to.live = true; sync(T0.to); }
+  ST.trans = null; og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, ov.width, ov.height);
+}
+function next() {
+  if (ST.over) return;
+  if (ST.trans) { ST.trans.t = ST.trans.dur; return; }
+  const d = SC[ST.i], s = d.s;
+  if (s.beat < s.p.length - 1) { s.beat++; s.since0[s.beat] = 0; sync(d); hud(); }
+  else go(ST.i + 1);
+}
+function back() {
+  if (ST.trans) { ST.trans.t = ST.trans.dur; return; }
+  const d = SC[ST.i], s = d.s;
+  if (s.beat > 0) { s.beat--; sync(d); hud(); }
+  else if (ST.i > 0) go(ST.i - 1, { beat: SC[ST.i - 1].beats.length - 1, reverse: true });
+}
+
+/* transitions: the scene layers get clip-paths or filters; the overlay canvas draws the optics */
+function applyTrans(T0) {
+  const { from, to, name } = T0, p = T0.p, fs = from.el.style, ts = to.el.style;
+  const og2 = og; og2.setTransform(K * DPR, 0, 0, K * DPR, 0, 0); og2.clearRect(0, 0, W, H);
+  if (name === 'fade') { ts.opacity = E.io2(p); return; }
+  if (name === 'focus') { const a = E.io3(p); fs.filter = `blur(${a * 26}px)`; fs.opacity = 1 - a; fs.transform = `scale(${1 + a * .04})`; ts.filter = `blur(${(1 - a) * 26}px)`; ts.opacity = a; ts.transform = `scale(${.97 + .03 * a})`; return; }
+  if (name === 'blink' || name === 'aperture') {
+    const c = p < .5 ? E.io3(p * 2) : 1 - E.io3((p - .5) * 2);
+    if (p >= .5 && !T0.swapped) { T0.swapped = true; fs.visibility = 'hidden'; ts.visibility = 'visible'; to.live = true; sync(to); }
+    if (name === 'blink') drawLids(og2, c); else drawAperture(og2, c, p);
+    return;
+  }
+  if (name === 'slit') {
+    const x = E.io3(p) * (W + 160) - 80;
+    ts.clipPath = `inset(0 ${Math.max(0, W - x)}px 0 0)`;
+    const gr = og2.createLinearGradient(x - 90, 0, x + 30, 0);
+    gr.addColorStop(0, 'rgba(43,92,255,0)'); gr.addColorStop(.75, 'rgba(43,92,255,.22)'); gr.addColorStop(.92, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(43,92,255,0)');
+    og2.fillStyle = gr; og2.fillRect(x - 90, 0, 120, H);
+    og2.fillStyle = C.sel; og2.fillRect(x - 1.5, 0, 3, H);
+    return;
+  }
+  if (name === 'pulse') {
+    const X = lerp(-420, W + 60, E.io3(p)), pts = [];
+    for (let y = 0; y <= H; y += 18) pts.push([X + 380 * Math.exp(-.5 * ((y - 540) / 150) ** 2), y]);
+    ts.clipPath = `polygon(0 0, ${pts.map(([x, y]) => `${x.toFixed(1)}px ${y}px`).join(', ')}, 0 ${H}px)`;
+    og2.strokeStyle = C.sel; og2.lineWidth = 3; og2.beginPath(); pts.forEach(([x, y], i) => i ? og2.lineTo(x, y) : og2.moveTo(x, y)); og2.stroke();
+    og2.strokeStyle = 'rgba(43,92,255,.18)'; og2.lineWidth = 16; og2.stroke();
+    return;
+  }
+  if (name === 'sample') {
+    const n = 32, cw = W / n, q = H / 16; let path = `0 ${H}px`; const tops = [];
+    for (let i = 0; i < n; i++) { const h = Math.round(H * E.out3(clamp(p * 1.7 - (i / (n - 1)) * .7)) / q) * q; tops.push(h); path += `, ${(i * cw).toFixed(1)}px ${H - h}px, ${((i + 1) * cw).toFixed(1)}px ${H - h}px`; }
+    path += `, ${W}px ${H}px`;
+    ts.clipPath = `polygon(${path})`;
+    og2.fillStyle = C.sel;
+    tops.forEach((h, i) => { if (h > 0 && h < H) { og2.fillRect(i * cw, H - h - 2, cw, 3); og2.beginPath(); og2.arc(i * cw + cw / 2, H - h, 5, 0, 7); og2.fill(); } });
+    return;
+  }
+  if (name === 'ripple') {
+    const r = E.io3(p) * 2250, ox = 960, oy = 560;
+    ts.clipPath = `circle(${r}px at ${ox}px ${oy}px)`;
+    for (let k = 0; k < 3; k++) { const rk = r - k * 46; if (rk <= 0) continue; og2.strokeStyle = `rgba(43,92,255,${.7 - k * .22})`; og2.lineWidth = 3 - k * .7; og2.beginPath(); og2.arc(ox, oy, rk, 0, 7); og2.stroke(); }
+  }
+}
+function drawLids(g, c) {
+  // two eyelids closing to an almond and reopening; c = 0 open, 1 closed
+  const o = (1 - c) * 1.85, cx = W / 2, cy = H / 2, A = 760, RX = 1250;
+  const sh = x => Math.sqrt(Math.max(0, 1 - ((x - cx) / RX) ** 2));
+  g.fillStyle = C.ink;
+  g.beginPath(); g.moveTo(0, -10); g.lineTo(W, -10);
+  for (let x = W; x >= 0; x -= 24) g.lineTo(x, cy - o * A * sh(x) * 1.0 + 1);
+  g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(0, H + 10); g.lineTo(W, H + 10);
+  for (let x = W; x >= 0; x -= 24) g.lineTo(x, cy + o * A * sh(x) * .86 - 1);
+  g.closePath(); g.fill();
+  if (c > .02 && c < .995) {
+    g.strokeStyle = 'rgba(43,92,255,.55)'; g.lineWidth = 2;
+    g.beginPath(); for (let x = 0; x <= W; x += 24) { const y = cy - o * A * sh(x); x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+    g.beginPath(); for (let x = 0; x <= W; x += 24) { const y = cy + o * A * sh(x) * .86; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+  }
+}
+function drawAperture(g, c, p) {
+  const n = 8, cx = W / 2, cy = H / 2, r = (1 - E.io2(c)) * 1300, rot = c * 0.9 + (p > .5 ? .4 : 0);
+  if (r > 1280) return;
+  const pts = []; for (let i = 0; i < n; i++) { const a = rot + i / n * Math.PI * 2; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+  g.fillStyle = C.ink; g.beginPath(); g.rect(-10, -10, W + 20, H + 20);
+  g.moveTo(pts[0][0], pts[0][1]); for (let i = n - 1; i >= 0; i--) g.lineTo(pts[i][0], pts[i][1]); g.closePath();
+  g.fill('evenodd');
+  g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 2;
+  for (let i = 0; i < n; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % n], dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + dx / L * 3000, y0 + dy / L * 3000); g.stroke(); }
+  g.strokeStyle = 'rgba(43,92,255,.6)'; g.lineWidth = 2; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.stroke();
+}
+
+function step(d, dt) {
+  const s = d.s; s.dt = dt; s.t += dt;
+  for (let i = 0; i < s.p.length; i++) {
+    const b = d.beats[i];
+    if (i <= s.beat) { s.since0[i] += dt; if (s.since0[i] >= (b.delay || 0)) s.p[i] = Math.min(1, s.p[i] + dt / b.dur * (i < s.beat ? 3 : 1)); }
+    else { s.since0[i] = 0; s.p[i] = Math.max(0, s.p[i] - dt / b.dur * 2.6); }
+  }
+}
+function render(d) {
+  const g = d.g; g.setTransform(K * DPR, 0, 0, K * DPR, 0, 0); g.clearRect(0, 0, W, H);
+  try { d.draw && d.draw.call(d, g, d.s); } catch (e) { console.error(d.id, e); }
+}
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (ST.trans) {
+    const T0 = ST.trans; T0.t += dt; T0.p = clamp(T0.t / T0.dur);
+    step(T0.from, dt); step(T0.to, dt);
+    applyTrans(T0);
+    render(T0.from); render(T0.to);
+    if (T0.p >= 1) endTrans();
+  } else if (ST.i >= 0) {
+    const d = SC[ST.i]; step(d, dt); render(d);
+    if (ST.auto) { const b = d.beats[d.s.beat]; if (d.s.since0[d.s.beat] > (b.delay || 0) + b.dur + (b.hold ?? 3)) { if (ST.i === SC.length - 1 && d.s.beat === d.beats.length - 1) setAuto(false); else next(); } }
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ------------------------------------------------------------------ HUD and overlays */
+const evEl = $('#ev'), pageEl = $('#page'), barEl = $('#bar');
+function hud() {
+  const d = SC[ST.i]; if (!d) return;
+  frame.classList.toggle('quiet', !!d.quiet);
+  evEl.innerHTML = d.ev ? `<i class="${d.ev[0]}"></i><span>${d.ev[1]}</span>${d.ev[2]}` : '';
+  pageEl.textContent = String(ST.i + 1).padStart(2, '0') + ' / ' + SC.length;
+  barEl.style.width = ((ST.i + (d.s.beat + 1) / d.beats.length) / SC.length * 100) + '%';
+  try { history.replaceState(null, '', '#slide-' + (ST.i + 1)); } catch (e) { }
+  if (ST.notes) renderNotes();
+  if (ST.over) renderOver();
+}
+let notesEl = null, overEl = null, helpEl = null, toastEl = null;
+function renderNotes() {
+  const d = SC[ST.i];
+  if (!notesEl) { notesEl = document.createElement('div'); notesEl.className = 'notes'; ui.appendChild(notesEl); }
+  notesEl.innerHTML = `<p></p><div class="meta"></div>`;
+  notesEl.querySelector('p').textContent = d.notes[d.s.beat] || '';
+  notesEl.querySelector('.meta').textContent = `${ST.i + 1}.${d.s.beat + 1}  ${d.title}`;
+}
+function toggleNotes() { ST.notes = !ST.notes; if (ST.notes) renderNotes(); else if (notesEl) { notesEl.remove(); notesEl = null; } }
+function renderOver() {
+  if (!overEl) { overEl = document.createElement('div'); overEl.className = 'over'; overEl.setAttribute('role', 'dialog'); overEl.setAttribute('aria-label', 'All scenes'); ui.appendChild(overEl); }
+  overEl.innerHTML = '';
+  SC.forEach((d, i) => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.setAttribute('aria-current', i === ST.i);
+    b.innerHTML = `<b>${String(i + 1).padStart(2, '0')}</b><span></span><small>${d.ev ? d.ev[1] : 'AirTon'}</small>`;
+    b.querySelector('span').textContent = d.title;
+    b.addEventListener('click', e => { e.stopPropagation(); toggleOver(false); go(i, { instant: true }); });
+    overEl.appendChild(b);
+  });
+  const cur = overEl.children[ST.i]; cur && cur.focus({ preventScroll: true });
+}
+function toggleOver(v = !ST.over) { ST.over = v; if (v) renderOver(); else if (overEl) { overEl.remove(); overEl = null; } }
+function toggleHelp() {
+  ST.help = !ST.help;
+  if (!ST.help) { helpEl && helpEl.remove(); helpEl = null; return; }
+  helpEl = document.createElement('div'); helpEl.className = 'help';
+  helpEl.innerHTML = [['→ space', 'next'], ['←', 'back'], ['O', 'all scenes'], ['N', 'speaker notes'], ['A', 'autoplay'], ['F', 'full screen'], ['.', 'blank screen'], ['Home End', 'first, last'], ['?', 'this help']].map(([k, v]) => `<b>${k}</b><span>${v}</span>`).join('');
+  ui.appendChild(helpEl);
+}
+function toast(msg, ms = 2600) {
+  if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'toast'; ui.appendChild(toastEl); }
+  toastEl.textContent = msg; toastEl.style.opacity = 1;
+  clearTimeout(toast.t); toast.t = setTimeout(() => { toastEl && (toastEl.style.opacity = 0); }, ms);
+}
+function setAuto(v) { ST.auto = v; toast(v ? 'Autoplay on' : 'Autoplay off', 1400); }
+let blankEl = null;
+function toggleBlank() { if (blankEl) { blankEl.remove(); blankEl = null; return; } blankEl = document.createElement('div'); blankEl.style.cssText = 'position:absolute;inset:0;background:#fff'; ui.appendChild(blankEl); }
+function fullscreen() { try { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => toast('Full screen is not available here')); else document.exitFullscreen(); } catch (e) { toast('Full screen is not available here'); } }
+
+const isCtl = t => t && t.closest && t.closest('input,button,select,textarea,.ctl,.over,.help,.notes');
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const inCtl = e.target && e.target.closest && e.target.closest('input,select,textarea');
+  const k = e.key;
+  if (ST.over && k === 'Escape') { toggleOver(false); return; }
+  if (inCtl && !['Escape', 'PageDown', 'PageUp'].includes(k)) return;
+  if ((k === ' ' || k === 'Enter') && e.target && e.target.closest && e.target.closest('button')) return;
+  if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(k)) { e.preventDefault(); next(); }
+  else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); back(); }
+  else if (k === 'Home') go(0, { instant: true });
+  else if (k === 'End') go(SC.length - 1, { instant: true });
+  else if (k === 'o' || k === 'O' || k === 'Escape') toggleOver(k === 'Escape' ? false : undefined);
+  else if (k === 'n' || k === 'N') toggleNotes();
+  else if (k === 'a' || k === 'A') setAuto(!ST.auto);
+  else if (k === 'f' || k === 'F') fullscreen();
+  else if (k === '.' || k === 'b' || k === 'B') toggleBlank();
+  else if (k === '?' || k === 'h' || k === 'H') toggleHelp();
+});
+let tx0 = null, ty0 = null;
+addEventListener('pointerdown', e => { tx0 = e.clientX; ty0 = e.clientY; });
+addEventListener('pointerup', e => {
+  if (tx0 === null || isCtl(e.target) || ST.over) { tx0 = null; return; }
+  if (blankEl) { toggleBlank(); tx0 = null; return; }
+  const dx = e.clientX - tx0, dy = e.clientY - ty0; tx0 = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { dx < 0 ? next() : back(); return; }
+  if (Math.abs(dx) < 10 && Math.abs(dy) < 10) { if (e.clientX < innerWidth * .28) back(); else next(); }
+});
+let idleT; addEventListener('pointermove', () => { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => document.body.classList.add('idle'), 2500); });
+
+/* film grain: four pre-made tiles cycled at 12 fps */
+(() => {
+  const tiles = [];
+  for (let k = 0; k < 4; k++) {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), im = x.createImageData(256, 256), R = rng(k + 1);
+    for (let i = 0; i < im.data.length; i += 4) { const v = clamp(228 + R.g() * 26, 0, 255); im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+    x.putImageData(im, 0, 0); tiles.push(`url(${c.toDataURL()})`);
+  }
+  const gEl = $('#grain'); let f = 0; gEl.style.backgroundImage = tiles[0];
+  if (!REDUCE) setInterval(() => { f = (f + 1) % 4; gEl.style.backgroundImage = tiles[f]; }, 83);
+})();
+
+/* boot */
+resize();
+const h0 = /^#slide-(\d+)$/.exec(location.hash);
+const start = h0 ? clamp(+h0[1] - 1, 0, SC.length - 1) : 0;
+go(start);
+addEventListener('hashchange', () => { const m = /^#slide-(\d+)$/.exec(location.hash); if (m) { const j = clamp(+m[1] - 1, 0, SC.length - 1); if (j !== ST.i) go(j, { instant: true }); } });
+requestAnimationFrame(t => { last = t; requestAnimationFrame(loop); });
+setTimeout(() => toast('→ or tap to advance · ? for keys · N for notes', 3600), 1400);
+(document.fonts && document.fonts.ready || Promise.resolve()).then(() => { });
+</script>
+</body>
+</html>

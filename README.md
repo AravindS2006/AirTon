@@ -27,7 +27,7 @@ Eye pressure alone cannot establish or exclude glaucoma
 | Read the current specification and master report | [Home monitoring specification](docs/product/specification.md), [dated master report](reports/airton-project-report-2026-10-04.md), [PDF](reports/airton-project-report-2026-10-04.pdf) |
 | Inspect actual recovered project work | [Evidence register](docs/project/evidence-register.md), [project history](docs/project/history.md), [repository map](docs/project/repository-map.md) |
 | Run the web interface | [React app](apps/web/README.md), [legacy source audit](docs/software/legacy-audit.md) |
-| Present the project | [Presentation, 28 November 2026](reports/presentation-2026-11-28/README.md) |
+| Present the project | [Research presentation, 29 November 2026](reports/presentation-2026-11-29/README.md) (earlier, fuller deck: [28 November 2026](reports/presentation-2026-11-28/README.md)) |
 | Inspect actual models and datasets used | [Model registry](models/model-registry.json), [historical model audit](ml/recovered-model-audit.md), [dataset registry](data/dataset-registry.json) |
 | Read the research and recommendations | [Research dossier](research/deep-research.md) |
 | Check evidence and original deck claims | [Source register](research/source-register.md), [claim audit](research/deck-claim-audit.md) |

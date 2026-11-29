@@ -4,6 +4,23 @@ Repository software and record changes. Evidence levels follow
 [repository management](docs/project/repository-management.md). Nothing here is
 a clinical or device release.
 
+## Unreleased - 2026-11-29 - Research presentation
+
+Presentation work only. No change to the Python package, the ML stack, the web
+interface or any clinical setting.
+
+### Added
+- `reports/presentation-2026-11-29/`: a 15-scene research presentation in a light
+  theme that keeps only the technical core of the 28 November deck. One
+  self-contained HTML file with canvas graphics, beat-by-beat builds, speaker
+  notes, an overview, autoplay and subject-specific transitions. Scene 4 runs the
+  existing JavaScript port of the synthetic simulator and deterministic rules.
+  Every scene shows its evidence level. Source table and notes on what is
+  illustrative are in the folder README; the file hash is in `reports/manifest.json`.
+
+### Unchanged
+- `reports/presentation-2026-11-28/` is kept as it was.
+
 ## Unreleased - 2026-11-28 - Daylight theme and research demo integration
 
 Interface work only, plus the merge of the ML branch's v0.3.1 and v0.3.2 work

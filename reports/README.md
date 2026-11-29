@@ -24,6 +24,12 @@ Do not change dated report claims without retaining the prior review/version.
 32-slide presentation of repository v0.3.0 evidence, with a source table and
 derived-image record. Its file hashes are in the manifest.
 
+[presentation-2026-11-29](presentation-2026-11-29/README.md) is the current
+research presentation: 15 scenes that keep only the technical core (physics,
+live simulator, hardware and firmware boundaries, IOP stack results, retinal
+research, evidence and next gate). It is one self-contained HTML file; its hash
+is in the manifest. The 28 November deck is kept unchanged.
+
 Keep dated snapshots rather than silently changing prior claims. Each report
 needs source identifiers, actual completed work, unresolved evidence and the
 current intended use. The public prototype, recorded notebook outputs and

@@ -51,6 +51,12 @@
       "bytes": 39767,
       "sha256": "1774b56340ef057852f1b437a05cf5d5f1583459d871cf9b8b3900c4ab3a216c",
       "set": "presentation-2026-11-28 (repository v0.3.0 evidence; not a clinical or release record)"
+    },
+    {
+      "path": "reports/presentation-2026-11-29/index.html",
+      "bytes": 113897,
+      "sha256": "0ad34b01a34c480eaf373b11b20817607b5edd9bf3b9df34dd2e807de62b204e",
+      "set": "presentation-2026-11-29 (repository v0.3 evidence; not a clinical or release record)"
     }
   ]
 }

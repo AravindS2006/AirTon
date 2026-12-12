@@ -1,405 +1,393 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>AirTon · Eye pressure between visits</title>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>AirTon · Between visits</title>
+    <link rel="icon" href="../mark.svg" />
+    <link
+      rel="preload"
+      href="../serif.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="pitch.css" />
   </head>
   <body class="pitch">
     <header>
-      <strong>Air<span>Ton</span></strong
-      ><a href="../model/"
-        >Explore in 3D
-        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-          <path
-            d="M3 13L13 3M3 3H13V13"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          /></svg
-      ></a>
+      <a class="brand" href="#1"><img src="../mark.svg" alt="" />AirTon</a>
+      <nav>
+        <a class="model-link" href="../model/"
+          ><svg viewBox="0 0 24 24">
+            <path d="M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10" /></svg
+          >Explore in 3D</a
+        >
+        <button id="full" aria-label="Full screen" title="Full screen (F)">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9V3h6M15 3h6v6M3 15v6h6M15 21h6v-6" />
+          </svg>
+        </button>
+      </nav>
     </header>
-    <main aria-live="polite">
-      <section data-name="AirTon">
-        <article>
-          <label>Home eye pressure monitoring</label>
-          <h1>Air<span>Ton</span></h1>
-          <p>
-            What if your doctor could see how your eye pressure changes between
-            visits?
-          </p>
-          <small
-            >Research concept · Sri Sairam Engineering College, Chennai</small
-          >
-        </article>
-        <figure>
-          <img src="hero.webp" alt="AirTon dual-eye design concept" />
+    <main>
+      <section class="cover" data-name="Between visits">
+        <figure class="orbit">
+          <div>
+            <img src="images/iris.webp" alt="Macro view of a hazel iris" />
+          </div>
+          <i></i><i></i><i></i>
         </figure>
+        <article>
+          <div class="kicker">Home eye pressure monitoring</div>
+          <h1>What happens<br /><em>between visits?</em></h1>
+          <p>
+            AirTon is a portable device concept that would let patients check
+            eye pressure at home with guidance from their doctor.
+          </p>
+          <button class="primary" id="start">
+            Start the story <span>→</span>
+          </button>
+        </article>
         <aside>
-          AirTon is a proposed non-contact tonometer for people already under an
-          ophthalmologist’s care. The enclosure is an industrial design study.
-          No one has validated this device for home use.
+          Ask the audience to picture two appointments several weeks apart. The
+          doctor knows the pressure at each visit. What could they learn from
+          readings in the intervening days? AirTon is a research concept. We
+          have tested software with simulated data and have yet to verify the
+          physical device.
         </aside>
       </section>
-      <section data-name="The problem">
+      <section class="photo morning" data-name="Meera’s morning">
+        <figure>
+          <img
+            src="images/morning.webp"
+            alt="Illustrative portrait of Meera looking out her window in the morning"
+          />
+        </figure>
         <article>
-          <label>The problem</label>
-          <h2>High eye pressure can go <span>unnoticed.</span></h2>
+          <div class="kicker">An imagined morning in Chennai</div>
+          <h2>It’s 7 am.<br /><em>Meera feels fine.</em></h2>
           <p>
-            People may feel fine even when pressure inside the eye is high. A
-            doctor needs measurements to track it.
+            Her eye pressure could still be high. Her next appointment is weeks
+            away.
           </p>
           <small>Eye pressure alone cannot confirm or rule out glaucoma.</small>
         </article>
-        <figure class="iris">
-          <canvas
-            width="1080"
-            height="1080"
-            aria-label="Illustration of a blue iris"
-          ></canvas>
-        </figure>
         <aside>
-          Doctors call this intraocular pressure, or IOP. They consider it
-          alongside the optic nerve exam and other findings. Source: NEI,
-          Glaucoma and Eye Pressure, linked in the product specification.
+          Meera is fictional. Imagine that her ophthalmologist is already
+          monitoring her eye pressure. People can have high eye pressure without
+          noticing symptoms. The doctor also considers the optic nerve exam and
+          other findings. Source: NEI, Glaucoma and Eye Pressure.
         </aside>
       </section>
-      <section data-name="Between visits" class="wide">
+      <section class="wide schedule" data-name="The gap in care">
         <article>
-          <label>The gap in care</label>
-          <h2>A clinic reading captures <span>one moment.</span></h2>
+          <div class="kicker">The gap in care</div>
+          <h2>A visit captures <em>one moment.</em></h2>
           <p>
-            A doctor could schedule home checks to see what happens in between.
+            What if Meera’s doctor could choose when to check again, without
+            asking her to travel each time?
           </p>
         </article>
-        <div id="week">
-          <div class="days"></div>
-          <button id="plan" aria-pressed="false">Show home checks</button
+        <div id="week"><div id="days"></div></div>
+        <div class="schedule-actions">
+          <button id="plan" aria-pressed="false" class="primary">
+            Add home checks</button
           ><small>Illustrative schedule</small>
         </div>
         <aside>
-          Use the button to add proposed home checks. The example illustrates
-          timing only. The clinician would decide whether monitoring is
-          appropriate and how often to measure.
+          Press “Add home checks” to reveal example times. Doctors would decide
+          who is eligible and set a schedule. A patient or trained caregiver
+          would follow that plan and contact the care team according to their
+          instructions. These dates and times are illustrative.
         </aside>
       </section>
-      <section data-name="The concept">
+      <section class="reveal product" data-view="hero" data-name="Meet AirTon">
         <article>
-          <label>The product</label>
-          <h2>A home check led by <span>your doctor.</span></h2>
+          <div class="kicker">The product concept</div>
+          <h2>Meet <em>AirTon.</em></h2>
           <p>
-            AirTon would guide each session, keep a separate record for each eye
-            and share the history with your care team.
+            A portable tonometer for home use. It would use a puff of air to
+            measure eye pressure without touching the cornea.
           </p>
-          <a class="action" href="../model/"
-            >Rotate the concept in 3D
-            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-              <path
-                d="M3 13L13 3M3 3H13V13"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              /></svg
-          ></a>
+          <button class="primary" id="turn">
+            Turn it around <span>↻</span>
+          </button>
         </article>
-        <figure>
-          <img
-            src="front.webp"
-            alt="Front view of the proposed dual-eye enclosure"
-          />
-        </figure>
         <aside>
-          The original idea dates to Smart India Hackathon 2024. The July 2025
-          team deck and September 2026 drawings inspired this dual-eye concept.
-          We would test one channel first.
+          The project began with Smart India Hackathon in 2024. The team
+          developed a dual-eye concept in 2025 and added drawings and a
+          synthetic software pipeline in 2026. A clinic would enroll and train
+          the patient. The monitor would confirm alignment, measure each eye
+          separately and retain a record for the assigned doctor. Turn it around
+          to see the proposed eye-facing side.
         </aside>
       </section>
-      <section data-name="Feedback">
+      <section class="feedback" data-name="What worried people">
+        <figure class="survey">
+          <svg viewBox="0 0 400 400" aria-hidden="true">
+            <circle cx="200" cy="200" r="184" />
+            <circle cx="200" cy="200" r="184" pathLength="100" /></svg
+          ><b>66.7<em>%</em></b>
+        </figure>
         <article>
-          <label>Early feedback</label>
-          <h2>The air puff gave people <span>pause.</span></h2>
+          <div class="kicker">Early concept feedback</div>
+          <h2>The puff made<br />people <em>hesitate.</em></h2>
           <p>
-            When the team asked what to improve, two in three respondents picked
-            the air puff.
+            Two in three respondents chose the air puff as the feature to
+            improve. We want to test a guided rehearsal before the first check.
           </p>
-          <small>July 2025 team survey · Concept feedback only</small>
+          <small>AirTon team survey, July 2025 · Concept feedback</small>
         </article>
-        <div class="stat">
-          <b>66.7%</b><span>chose the air puff mechanism</span>
+        <aside>
+          The survey concerns an earlier concept. The team reported this
+          percentage without raw responses for the individual question. It tells
+          us which part of the experience to investigate. A rehearsal without
+          air could let someone practice alignment and learn when to expect the
+          puff.
+        </aside>
+      </section>
+      <section class="product" data-name="Eye cameras" data-view="rear">
+        <article>
+          <div class="kicker">01 / Eye-facing system</div>
+          <h2>First, <em>line up.</em></h2>
+          <p>
+            AirTon would check the position of each eye and pause if either one
+            moves out of place.
+          </p>
+          <div class="part-slot"></div>
+        </article>
+        <aside>
+          Explore the camera, illumination and air outlet. We are considering
+          high-speed imaging and reflection sensing. A model-eye test would
+          determine whether either signal is repeatable. The camera here faces
+          the front of the eye and has no retinal diagnostic role.
+        </aside>
+      </section>
+      <section
+        class="product"
+        data-name="Internal components"
+        data-view="inside"
+      >
+        <article>
+          <div class="kicker">02 / Inside the device</div>
+          <h2>One puff, <br /><em>two signals.</em></h2>
+          <p>
+            One sensor would track the pressure of the puff. Another would watch
+            the cornea flatten and spring back.
+          </p>
+          <div class="part-slot"></div>
+        </article>
+        <aside>
+          The cutaway shows proposed functions in an illustrative arrangement.
+          The application computer would manage reports. A separate controller
+          would handle acquisition and safety. Component selection, timing,
+          optical exposure, independent protections and physical layout still
+          need engineering review.
+        </aside>
+      </section>
+      <div class="product-stage" hidden>
+        <div class="stage">
+          <img src="images/hero.webp" alt="AirTon design study" />
         </div>
-        <aside>
-          The team reported this figure in its July 2025 deck. The feedback
-          concerns an earlier concept. We have no raw responses or home-use
-          outcomes. The first usability question is whether people understand
-          what will happen before the puff.
-        </aside>
-      </section>
-      <section data-name="Guidance">
+        <small id="gesture">Drag to rotate · Illustrative design</small>
+      </div>
+      <section class="signals" data-name="Reading the signals">
         <article>
-          <label>The home session</label>
-          <h2>Guidance starts <span>before the puff.</span></h2>
+          <div class="kicker">03 / Simulated measurement</div>
+          <h2>Two peaks of <em>reflected light.</em></h2>
           <p>
-            The display would help the patient line up each eye. If alignment
-            fails, the device must stop and explain how to reposition.
+            In the simulation, reflected light peaks twice as the cornea
+            flattens. The software uses the air pressure at those moments to
+            estimate eye pressure.
           </p>
+          <button class="primary" id="replay">Replay in slow motion</button>
         </article>
-        <figure>
-          <img src="rear.webp" alt="Concept display with alignment targets" />
+        <figure id="wave">
+          <div class="legend">
+            <span>Air pressure</span><span>Reflected light</span>
+          </div>
+          <svg
+            viewBox="0 0 650 360"
+            role="img"
+            aria-label="Simulated air pulse and two peaks in the reflected light signal"
+          >
+            <defs>
+              <linearGradient id="tint" x2="0" y2="1">
+                <stop stop-color="#174fff" stop-opacity=".2" />
+                <stop offset="1" stop-color="#174fff" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <g id="grid"></g>
+            <g id="curves"></g>
+            <line id="cursor" x1="0" x2="0" y1="12" y2="320" />
+          </svg>
+          <small>32 ms simulation · Each signal scaled to its own peak</small>
         </figure>
         <aside>
-          The doctor would enroll and train the patient first. The display is a
-          mock-up. Independent physical safety controls, calibration checks and
-          usability testing are still required.
+          Replay the simulated air pulse. The first reflection peak occurs as
+          the model surface moves inward. The second occurs as it relaxes. The
+          software also uses waveform shape and quality features. These signals
+          come from AirTon’s simulator. The assumed relationship still needs
+          bench testing.
         </aside>
       </section>
-      <section data-name="How it works">
+      <section class="records wide" data-name="A missing reading">
         <article>
-          <label>Measurement principle</label>
-          <h2>A puff of air. <br /><span>A change in shape.</span></h2>
+          <div class="kicker">Doctor’s report / Synthetic example</div>
+          <h2>At 09:05, <em>a blink.</em></h2>
           <p>
-            A brief puff flattens part of the cornea. AirTon would use light to
-            detect that moment and estimate eye pressure from the air pressure
-            then.
-          </p>
-          <button id="puff">Replay air puff</button>
-        </article>
-        <svg
-          id="eye"
-          viewBox="0 0 520 460"
-          role="img"
-          aria-label="Illustration of a puff briefly flattening the front of the cornea"
-        >
-          <defs>
-            <linearGradient id="wash">
-              <stop stop-color="#87e4ff" />
-              <stop offset="1" stop-color="#f5fbff" />
-            </linearGradient>
-          </defs>
-          <circle
-            cx="330"
-            cy="230"
-            r="178"
-            fill="#f3f9ff"
-            stroke="#adcaf6"
-            stroke-width="3"
-          />
-          <ellipse
-            cx="262"
-            cy="230"
-            rx="40"
-            ry="109"
-            fill="url(#wash)"
-            stroke="#57a4f5"
-            stroke-width="3"
-          />
-          <path
-            d="M217 120V200 M217 260V340"
-            stroke="#073562"
-            stroke-width="12"
-            stroke-linecap="round"
-          />
-          <path
-            id="cornea"
-            d="M194 115 Q134 169 132 210 L132 250 Q134 291 194 345"
-            stroke="#065bef"
-            stroke-width="6"
-            fill="url(#wash)"
-          />
-          <path
-            id="wind"
-            d="M20 206H90 M0 230H105 M20 254H90"
-            stroke="#09b8d8"
-            stroke-width="6"
-            stroke-linecap="round"
-          />
-          <text x="27" y="105">Cornea</text>
-          <path d="M93 111L146 155" stroke="#38588a" fill="none" />
-          <text x="250" y="452">Illustration only</text>
-        </svg>
-        <aside>
-          This flattening is called applanation. The software models this event
-          with synthetic signals. We still need to demonstrate that an optical
-          sensor can detect it reliably on a model eye.
-        </aside>
-      </section>
-      <section data-name="The blink">
-        <article>
-          <label>Software demo · Synthetic data</label>
-          <h2>A blink can spoil <span>a reading.</span></h2>
-          <p>
-            The demo keeps the failed attempt and its reason. It gives the
-            doctor no pressure estimate for that attempt.
-          </p>
-          <button id="compare">Compare a clear sample</button>
-        </article>
-        <div id="sample" class="stat"></div>
-        <aside>
-          Toggle between the left-eye attempts at 09:05 and 09:07 UTC in the
-          archived synthetic measurements. This demonstrates how the record
-          works. It does not test a real blink detector.
-        </aside>
-      </section>
-      <section data-name="Doctor review" class="wide">
-        <article>
-          <label>Clinician view · Synthetic data</label>
-          <h2>Doctors can see <span>every attempt.</span></h2>
-          <p>
-            Of 12 simulated attempts, 10 produced estimates. The two gaps show
-            where blinks interrupted the left-eye checks.
+            The doctor sees why a reading is missing. Select a left-eye attempt
+            to inspect the record.
           </p>
         </article>
-        <div id="report"></div>
+        <div id="attempts" aria-label="Simulated left-eye attempts"></div>
+        <div id="reading" aria-live="polite"></div>
         <aside>
-          The chart uses fictional records taken minutes apart. These values
-          have no clinical meaning. In the proposed workflow, the doctor
-          interprets the history alongside examinations and the care plan.
+          Choose an attempt to inspect its record. These six left-eye checks
+          come from twelve fictional records for both eyes. Ten attempts
+          produced estimates, and two had blink flags. The times and readings
+          illustrate reporting behavior only. They are unrelated to Meera’s
+          example schedule.
         </aside>
       </section>
-      <section data-name="Progress">
+      <section class="proof" data-name="Software progress">
         <article>
-          <label>Project progress</label>
-          <h2>What have we <span>built?</span></h2>
+          <div class="kicker">The software test / Synthetic data</div>
+          <h2>New devices, <em>fewer readings.</em></h2>
           <p>
-            Our software can estimate pressure from simulated signals, flag
-            unreliable attempts and generate a report for review.
+            Our machine learning software can withhold an estimate when the
+            signal is unreliable. It did so more often on unfamiliar simulated
+            devices.
           </p>
           <small>Real sensor recordings are the next test.</small>
         </article>
-        <div class="history">
-          <p><b>2024</b>Smart India Hackathon idea</p>
-          <p><b>2025</b>First device concept and user feedback</p>
-          <p>
-            <b>2026</b>Device drawings and a working software demo with
-            synthetic data
-          </p>
-        </div>
-        <aside>
-          The estimator and the reporting example are separate software
-          demonstrations. No paired AirTon and clinical reference data are
-          available. We cannot infer clinical accuracy from synthetic
-          performance.
-        </aside>
-      </section>
-      <section data-name="Access">
-        <article>
-          <label>Affordability</label>
-          <h2>Could clinics <span>lend AirTon?</span></h2>
-          <p>
-            A clinic loan could spare families the upfront cost of buying a
-            device. We need to compare both options with patients and clinics.
-          </p>
-        </article>
-        <div class="history">
-          <p>
-            <b>For families</b>What could they afford for a monitoring period?
-          </p>
-          <p>
-            <b>For clinics</b>Can they cover training, cleaning, calibration and
-            review time?
-          </p>
-        </div>
-        <aside>
-          Purchase and clinic-managed loans are proposals. The earlier pricing
-          forecasts lack supplier quotes and service costs. We have no validated
-          selling price or evidence of willingness to pay.
-        </aside>
-      </section>
-      <section data-name="Next experiment">
-        <article>
-          <label>Next experiment</label>
-          <h2>Start with <span>one eye.</span></h2>
-          <p>
-            On a model eye at a known pressure, can one sensor detect the same
-            change in shape again and again?
-          </p>
-          <small
-            >We need repeatable results before testing both eyes
-            together.</small
-          >
-        </article>
-        <figure class="macro">
-          <img
-            src="detail.webp"
-            alt="Close view of one optical opening on the concept"
-          />
+        <figure class="bars">
+          <h3>Share of attempts with an estimate</h3>
+          <div class="bar"><b>67.4%</b><span>900 test attempts</span></div>
+          <div class="bar">
+            <b>46.3%</b><span>1,200 attempts on new simulated devices</span>
+          </div>
+          <small>AirTon model card · November 2026</small>
         </figure>
         <aside>
-          The first decision is whether we can observe a repeatable event at
-          known reference pressures. Document timing, noise, uncertainty and
-          failure cases. If the signal is unreliable, revisit the sensing
-          approach before further machine learning.
+          In the held-out test the software returned estimates for 67.4% of
+          simulated acquisitions. On two unfamiliar simulated devices the figure
+          fell to 46.3%. This measures how often the software gives a result. It
+          cannot establish real-world accuracy. The shift is a reason to test
+          across instruments early.
         </aside>
       </section>
-      <section data-name="Partnership">
+      <section class="photo clinic" data-name="Clinic lending">
+        <figure>
+          <img
+            loading="lazy"
+            src="images/clinic.webp"
+            alt="Illustration of an ophthalmologist discussing a care plan with Meera"
+          />
+        </figure>
         <article>
-          <label>Our ask</label>
-          <h2>Help us test <span>AirTon.</span></h2>
+          <div class="kicker">A path to access</div>
+          <h2>What if clinics <em>lent AirTon?</em></h2>
           <p>
-            We’re looking for an optics lab to run model-eye tests and
-            ophthalmologists to define what reliable monitoring would require.
+            Meera could borrow a device for the weeks her doctor needs readings.
+            Her clinic would train her, review the history and collect the
+            device.
+          </p>
+          <small
+            >We need to test what families can afford and what it costs clinics
+            to run the service.</small
+          >
+        </article>
+        <aside>
+          Our proposed starting point is an ophthalmology partner in Chennai.
+          Compare a clinic loan with a purchase, including training time,
+          cleaning, calibration, replacements and clinician review. No validated
+          selling price or clinic agreement exists in the project record.
+        </aside>
+      </section>
+      <section class="product" data-view="layers" data-name="The next 90 days">
+        <article>
+          <div class="kicker">Proposed research plan</div>
+          <h2>90 days. <em>One eye.</em></h2>
+          <p>
+            Can we detect the same event repeatedly on a model eye at a known
+            pressure?
+          </p>
+          <ol>
+            <li><b>Weeks 1–2</b> Agree on the test criteria.</li>
+            <li><b>Weeks 2–6</b> Compare optical sensors.</li>
+            <li><b>Weeks 6–12</b> Test one channel if feasible.</li>
+          </ol>
+        </article>
+        <aside>
+          This is a proposed work window. Begin with one measurement channel on
+          a fixture. If the signal is repeatable, test the instrument and its
+          independent controls on the bench. A second channel, supervised
+          studies and home use all require separate evidence and approvals.
+        </aside>
+      </section>
+      <section class="photo closing" data-name="Partner with AirTon">
+        <figure>
+          <img
+            loading="lazy"
+            src="images/home.webp"
+            alt="Concept visualization of AirTon on a bedside table"
+          />
+        </figure>
+        <article>
+          <div class="kicker">Partner with AirTon</div>
+          <h2>Help us test <em>AirTon.</em></h2>
+          <p>
+            We’re seeking an optics lab for model-eye testing and
+            ophthalmologists to define what a reliable reading must show.
           </p>
           <small
             >Saravanan R K · Vasanth K · Aravindselvan C<br />Sri Sairam
             Engineering College, Chennai</small
           >
         </article>
-        <figure><img src="hero.webp" alt="AirTon concept" /></figure>
         <aside>
-          Our immediate goal is a documented bench result. Physical safety
-          verification, authorized clinical comparison and home usability
-          studies would follow before any home rollout. The names credit the
-          original team in the July 2025 deck.
+          Our first deliverable would be a repeatability report that documents
+          successes, failures and uncertainty. If we can measure reliably on the
+          bench, we can start working toward the evidence Meera’s doctor would
+          need. Team credit follows the original July 2025 presentation. The
+          home scene is a concept visualization.
         </aside>
       </section>
     </main>
     <footer>
       <nav>
-        <button id="overview" aria-label="All slides" title="All slides (O)">
-          <svg width="19" height="19" viewBox="0 0 18 18" fill="currentColor">
-            <path d="M0 0h7v7H0zM11 0h7v7h-7zM0 11h7v7H0zM11 11h7v7h-7z" />
-          </svg></button
-        ><button id="notes" title="Speaker notes (N)">Notes</button
-        ><button id="full" aria-label="Full screen" title="Full screen (F)">
-          <svg width="19" height="19" viewBox="0 0 18 18">
-            <path
-              d="M1 7V1H7M11 1H17V7M17 11V17H11M7 17H1V11"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            />
+        <button id="overview" title="All slides (O)" aria-label="All slides">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 3H10V10H3ZM14 3h7v7h-7zM3 14h7v7H3Zm11 0h7v7h-7z" />
           </svg>
+        </button>
+        <button id="notes" title="Speaker notes (N)">Notes</button
+        ><button id="play" aria-pressed="false" title="Autoplay (A)">
+          Play
         </button>
       </nav>
+      <div class="rail"></div>
       <nav>
-        <button id="prev" aria-label="Previous slide">
-          <svg width="21" height="18" viewBox="0 0 24 18">
-            <path
-              d="M22 9H2L10 1M2 9L10 17"
-              stroke="currentColor"
-              stroke-width="2"
-              fill="none"
-            />
-          </svg></button
-        ><output></output
-        ><button id="next" aria-label="Next slide">
-          <svg width="21" height="18" viewBox="0 0 24 18">
-            <path
-              d="M2 9H22L14 1M22 9L14 17"
-              stroke="currentColor"
-              stroke-width="2"
-              fill="none"
-            />
-          </svg>
-        </button>
+        <output aria-live="polite"></output
+        ><button id="prev" aria-label="Previous slide">←</button
+        ><button id="next" aria-label="Next slide">→</button>
       </nav>
     </footer>
-    <progress></progress>
+    <div class="part" hidden aria-live="polite">
+      <div><strong></strong><button>Next part →</button></div>
+      <p></p>
+    </div>
     <dialog>
-      <button aria-label="Close">×</button>
+      <button id="close" aria-label="Close">×</button>
       <div></div>
     </dialog>
     <script src="samples.js"></script>
-    <script src="pitch.js"></script>
+    <script type="module" src="pitch.js"></script>
   </body>
 </html>

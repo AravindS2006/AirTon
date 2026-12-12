@@ -1,49 +1,109 @@
 <!doctype html>
 <html lang="en">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width,initial-scale=1"
-  />
-  <title>AirTon · 3D design study</title
-  ><link rel="stylesheet" href="../style.css" />
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <link rel="icon" href="../mark.svg" />
+    <title>AirTon · Design studio</title>
+    <link rel="stylesheet" href="../style.css" />
+  </head>
   <body class="studio">
     <header>
-      <strong>Air<span>Ton</span></strong>
+      <a class="brand" id="pitch" href="../presentation/"
+        ><img src="../mark.svg" alt="" />AirTon</a
+      >
       <nav>
-        <button id="save" hidden>Save GLB</button
-        ><a href="../presentation/"
-          >View pitch
-          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-            <path
-              d="M3 13L13 3M3 3H13V13"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            /></svg
-        ></a>
+        <a href="../presentation/" id="toDeck">Presentation</a
+        ><button id="save" class="primary only3d">Save GLB ↓</button>
       </nav>
     </header>
-    <main aria-label="Interactive AirTon concept">
-      <img
-        src="../presentation/hero.webp"
-        alt="AirTon dual-eye design concept"
-      />
+    <main>
+      <div class="stage">
+        <img
+          src="../presentation/images/hero.webp"
+          alt="AirTon product concept"
+        />
+      </div>
+      <article>
+        <div class="kicker">Industrial design concept</div>
+        <h1>The monitor</h1>
+        <p id="caption">
+          A portable, dual-eye concept for checking eye pressure at home under a
+          doctor’s care.
+        </p>
+        <div class="part" hidden>
+          <div>
+            <strong></strong
+            ><button aria-label="Next component">Next part →</button>
+          </div>
+          <p></p>
+        </div>
+        <div class="finishes only3d">
+          <button
+            data-color="cloud"
+            title="Pearl"
+            aria-label="Pearl"
+            aria-pressed="true"
+          ></button
+          ><button
+            data-color="marine"
+            title="Marine"
+            aria-label="Marine"
+          ></button
+          ><button
+            data-color="basalt"
+            title="Graphite"
+            aria-label="Graphite"
+          ></button
+          ><span id="finish">Pearl</span>
+        </div>
+      </article>
+      <div class="tools only3d">
+        <button
+          id="spin"
+          aria-pressed="false"
+          aria-label="Rotate automatically"
+          title="Rotate automatically"
+        >
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M8 9 4 6 1 10m3-4v5c0 4 5 6 9 6s9-2 9-5c0-2-3-5-9-5M9 15l-3 3 3 3"
+            />
+          </svg>
+        </button>
+        <button data-zoom=".84" aria-label="Zoom in">+</button
+        ><button data-zoom="1.19" aria-label="Zoom out">−</button>
+      </div>
     </main>
     <footer>
-      <nav>
-        <button data-view="hero">Reset</button
-        ><button data-view="front">Front</button
-        ><button data-view="side">Side</button
-        ><button data-view="rear">Display</button
-        ><button data-view="detail">Optics</button>
+      <nav id="views" aria-label="Product views">
+        <button data-view="hero" aria-pressed="true">
+          <img src="../presentation/images/hero.webp" alt="" />Overview
+        </button>
+        <button data-view="rear">
+          <img src="../presentation/images/rear.webp" alt="" />Cameras
+        </button>
+        <button data-view="inside">
+          <img src="../presentation/images/inside.webp" alt="" />Cutaway
+        </button>
+        <button data-view="layers">
+          <img src="../presentation/images/layers.webp" alt="" />Exploded
+        </button>
+        <button data-view="front">
+          <img src="../presentation/images/front.webp" alt="" />Display
+        </button>
+        <button data-view="side">
+          <img src="../presentation/images/side.webp" alt="" />Controls
+        </button>
       </nav>
-      <nav>
-        <button data-zoom=".84" aria-label="Zoom in">+</button
-        ><button data-zoom="1.19" aria-label="Zoom out">−</button
-        ><button id="spin">Auto rotate</button>
-      </nav>
+      <small id="hint"
+        >Drag to rotate · Pinch or scroll to zoom · Illustrative layout
+        only</small
+      >
     </footer>
-    <small>Design concept only · WebGL required for rotation</small>
     <script type="module" src="studio.js"></script>
   </body>
 </html>

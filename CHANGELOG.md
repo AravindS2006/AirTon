@@ -6,6 +6,8 @@ a clinical or device release.
 
 ## Unreleased - 2026-12-12 - Project pitch and concept viewer
 
+Reworked the pitch around a fictional patient, added an interactive synthetic signal replay and rebuilt the model with eye cameras, optical components, a pneumatic assembly, controllers and a protected power module. The camera and cutaway views annotate proposed functions. The arrangement remains illustrative.
+
 Added a 13-slide white presentation and an interactive dual-eye design study with GLB export. Pages now builds both routes from the new dated folder. The original technical presentation remains archived. No change to device or clinical evidence.
 
 ## Unreleased - 2026-11-28 - Daylight theme and research demo integration

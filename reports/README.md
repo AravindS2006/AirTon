@@ -28,3 +28,5 @@ Keep dated snapshots rather than silently changing prior claims. Each report
 needs source identifiers, actual completed work, unresolved evidence and the
 current intended use. The public prototype, recorded notebook outputs and
 synthetic reference workflow are distinct evidence categories.
+
+[The December pitch and model](presentation-2026-12-12/README.md) are the active GitHub Pages source. The November technical deck remains available above.

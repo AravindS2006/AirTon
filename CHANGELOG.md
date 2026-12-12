@@ -4,6 +4,10 @@ Repository software and record changes. Evidence levels follow
 [repository management](docs/project/repository-management.md). Nothing here is
 a clinical or device release.
 
+## Unreleased - 2026-12-12 - Project pitch and concept viewer
+
+Added a 13-slide white presentation and an interactive dual-eye design study with GLB export. Pages now builds both routes from the new dated folder. The original technical presentation remains archived. No change to device or clinical evidence.
+
 ## Unreleased - 2026-11-28 - Daylight theme and research demo integration
 
 Interface work only, plus the merge of the ML branch's v0.3.1 and v0.3.2 work

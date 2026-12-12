@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>AirTon · 3D design study</title
+  ><link rel="stylesheet" href="../style.css" />
+  <body class="studio">
+    <header>
+      <strong>Air<span>Ton</span></strong>
+      <nav>
+        <button id="save" hidden>Save GLB</button
+        ><a href="../presentation/"
+          >View pitch
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M3 13L13 3M3 3H13V13"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            /></svg
+        ></a>
+      </nav>
+    </header>
+    <main aria-label="Interactive AirTon concept">
+      <img
+        src="../presentation/hero.webp"
+        alt="AirTon dual-eye design concept"
+      />
+    </main>
+    <footer>
+      <nav>
+        <button data-view="hero">Reset</button
+        ><button data-view="front">Front</button
+        ><button data-view="side">Side</button
+        ><button data-view="rear">Display</button
+        ><button data-view="detail">Optics</button>
+      </nav>
+      <nav>
+        <button data-zoom=".84" aria-label="Zoom in">+</button
+        ><button data-zoom="1.19" aria-label="Zoom out">−</button
+        ><button id="spin">Auto rotate</button>
+      </nav>
+    </footer>
+    <small>Design concept only · WebGL required for rotation</small>
+    <script type="module" src="studio.js"></script>
+  </body>
+</html>
